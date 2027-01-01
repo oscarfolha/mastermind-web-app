@@ -42,7 +42,8 @@ body {
 }
 h1, h2, p, ol, fieldset { margin: 0; padding: 0; }
 ol { list-style: none; }
-button, input, select { font: inherit; color: inherit; }
+/* O Safari dá margem aos botões. */
+button, input, select { margin: 0; font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
@@ -217,7 +218,8 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 
 /* No telemóvel, com as notas abertas, tudo cabe no ecrã e é o tabuleiro que desliza. */
 @media (max-width: 55.99rem) {
-  .room[data-notes] { flex: none; height: calc(100dvh - 3.25rem); }
+  #root:has(.room[data-notes]) { height: 100dvh; }
+  #root:has(.room[data-notes]) .stage, .room[data-notes] { min-height: 0; }
   .room[data-notes] .board { flex: 1 1 0; min-height: 5rem; overflow-y: auto; }
 }
 @media (min-width: 56rem) {
