@@ -23,6 +23,7 @@ export interface Options {
 export interface PlayerView {
   id: string;
   name: string;
+  /** Rondas ganhas; a solo, jogos ganhos. */
   wins: number;
   online: boolean;
 }
@@ -31,6 +32,21 @@ export interface PlayerView {
 export interface RivalView {
   id: string;
   clues: Omit<Guess, 'code'>[];
+}
+
+export interface RoundScore {
+  id: string;
+  name: string;
+  /** Tentativas em cada jogo em que adivinhou; null é não ter descoberto. */
+  tries: (number | null)[];
+}
+
+/** Com chave: dura até todos terem escondido uma. Na corrida: um jogo. */
+export interface RoundView {
+  number: number;
+  scores: RoundScore[];
+  /** null enquanto a ronda está aberta; vazio se empatou. */
+  winners: string[] | null;
 }
 
 export interface RoomView {
@@ -59,6 +75,8 @@ export interface RoomView {
   rivals: RivalView[];
   result: Result | null;
   winners: string[];
+  /** As últimas rondas, da mais antiga para a mais recente. */
+  rounds: RoundView[];
 }
 
 export type Action =

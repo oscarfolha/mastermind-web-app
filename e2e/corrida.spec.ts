@@ -20,8 +20,7 @@ test('corrida: cada um no seu tabuleiro, ganha o primeiro', async ({ page, brows
   });
   await expect(page.getByText('Ganhaste a corrida!')).toBeVisible();
   await expect(rui.getByText('Ana descobriu primeiro')).toBeVisible();
-  await expect(page.locator('.ranking li').first()).toContainText('Ana');
-  await expect(page.locator('.ranking li').first()).toContainText('1 vitória');
+  await expect(page.getByRole('tab', { name: 'Classificação 1-0' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nova corrida' })).toBeEnabled();
 });
 
@@ -51,4 +50,11 @@ test('corrida com tempo cabe num ecrã pequeno', async ({ page, browser }) => {
   await expect(slot(page, 4)).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeInViewport({ ratio: 1 });
   await shot(page, '14-corrida-pequeno');
+
+  // O pior caso: corrida, com tempo e com as notas abertas.
+  await page.getByRole('button', { name: 'Notas', exact: true }).click();
+  await expect(page.locator('.board li').first()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await shot(page, '17-notas-pequeno');
 });

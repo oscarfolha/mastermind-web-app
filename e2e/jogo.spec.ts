@@ -28,9 +28,8 @@ test('1 contra 1: da sala à troca de papéis', async ({ page, browser }) => {
   await play(rui, SECRET);
   await expect(rui.getByText('Descobriste a chave!')).toBeVisible();
   await expect(page.getByText('Descobriram a tua chave')).toBeVisible();
-  // O ranking ordena por vitórias.
-  await expect(page.locator('.ranking li').first()).toContainText('Rui');
-  await expect(page.locator('.ranking li').first()).toContainText('1 vitória');
+  // Só há ponto quando os dois já adivinharam.
+  await expect(page.getByText('A ronda 1 acaba quando todos tiverem escondido uma chave.')).toBeVisible();
   await shot(page, '05-fim');
 
   // No jogo seguinte trocam.
@@ -43,6 +42,25 @@ test('1 contra 1: da sala à troca de papéis', async ({ page, browser }) => {
   await expect(chip(page, 'Rosa')).toBeDisabled();
   await expect(page.getByText('Tentativa 2 de 12')).toBeVisible();
   await shot(page, '04-adivinhar');
+
+  // A Ana acerta à terceira e o Rui tinha acertado à segunda: a ronda é do Rui.
+  await chip(page, 'Branco').click();
+  await chip(page, 'Branco').click();
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+  await expect(page.getByText('Tentativa 3 de 12')).toBeVisible();
+  await play(page, ['Rosa', 'Rosa', 'Azul', 'Azul']);
+  await expect(page.getByText('Ronda 1: 1 ponto para Rui')).toBeVisible();
+  await page.getByRole('tab', { name: 'Classificação 0-1' }).click();
+  await expect(page.getByText('Rui está a ganhar por 1-0')).toBeVisible();
+  const round = page.locator('.round').first();
+  await expect(round).toContainText('Ronda 1');
+  await expect(round.locator('li').filter({ hasText: 'Ana' })).toContainText('3/12');
+  await expect(round.locator('li').filter({ hasText: 'Rui' })).toContainText('2/12');
+  await shot(page, '15-classificacao');
+
+  // Quando o jogo seguinte começa, volta sozinho ao tabuleiro.
+  await rui.getByRole('button', { name: 'Próximo jogo: escolhe Ana' }).click();
+  await expect(page.getByText('Escolhe a chave secreta')).toBeVisible();
 });
 
 test('arrastar: trocar buracos, tirar uma cor, e recarregar sem perder a jogada', async ({ page, browser }) => {

@@ -1,39 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { dayNumber, resultText } from '../shared/daily.js';
 import { MAX_GUESSES, emptyDraft, isValidCode, type Draft } from '../shared/game.js';
+import { formatNotes, parseNotes, type Notes } from '../shared/notes.js';
 import { TURN_SECONDS, type ErrorCode, type Options, type RoomView } from '../shared/protocol.js';
 import { Composer } from './Composer.js';
 import { Confetti } from './Confetti.js';
 import { play } from './effects.js';
 import { useT } from './i18n.js';
 import { Clue, PegRow } from './Peg.js';
+import { Ranking, Standings, duelScore } from './Standings.js';
+import { load, save } from './storage.js';
 import { useRoom, type Session } from './useRoom.js';
 
 const nameIn = (room: RoomView, id: string | null | undefined) => room.players.find((p) => p.id === id)?.name ?? '';
-
-function Ranking({ room }: { room: RoomView }) {
-  const t = useT();
-  const sorted = room.players.toSorted((a, b) => b.wins - a.wins);
-  return (
-    <section className="ranking" aria-label={t.ranking}>
-      <h2>{t.ranking}</h2>
-      <ol>
-        {sorted.map((p) => (
-          <li key={p.id} data-away={!p.online || undefined}>
-            {/* Empatados partilham o lugar. */}
-            <span className="place">{sorted.findIndex((q) => q.wins === p.wins) + 1}</span>
-            <span className="who">
-              {p.name}
-              {p.id === room.you && <small> ({t.you})</small>}
-              {!p.online && <small> ({t.away})</small>}
-            </span>
-            <span className="wins">{t.wins(p.wins)}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
 
 function SoloScore({ room }: { room: RoomView }) {
   const t = useT();
@@ -62,11 +41,17 @@ function Rivals({ room }: { room: RoomView }) {
   );
 }
 
-function Board({ room, draft }: { room: RoomView; draft: Draft }) {
+function Board({ room, draft, hasNotes }: { room: RoomView; draft: Draft; hasNotes: boolean }) {
   const t = useT();
   const current = room.phase === 'adivinhar' ? room.guesses.length : -1;
+  const list = useRef<HTMLOListElement>(null);
+  // Com as notas abertas o tabuleiro encolhe e desliza: a linha atual tem de ficar à vista.
+  useEffect(() => {
+    const row = list.current?.children[current] as HTMLElement | undefined;
+    if (row) list.current!.scrollTop = row.offsetTop + row.offsetHeight * 1.5 - list.current!.clientHeight;
+  }, [current, hasNotes]);
   return (
-    <ol className="board" aria-label={t.attempt(Math.min(room.guesses.length + 1, MAX_GUESSES), MAX_GUESSES)}>
+    <ol ref={list} className="board" aria-label={t.attempt(Math.min(room.guesses.length + 1, MAX_GUESSES), MAX_GUESSES)}>
       {Array.from({ length: MAX_GUESSES }, (_, i) => {
         const guess = room.guesses[i];
         return (
@@ -148,6 +133,26 @@ function Countdown({ endsAt, onEnd }: { endsAt: number; onEnd: () => void }) {
   );
 }
 
+/** As notas deste jogo, guardadas só neste aparelho. */
+function useNotes(room: RoomView | null) {
+  const game = room ? `${room.code}-${room.round}` : '';
+  const [isOpen, setOpen] = useState(() => load('notes-open') === '1');
+  const [stored, setStored] = useState<{ game: string; notes: Notes } | null>(null);
+  if (room && stored?.game !== game) setStored({ game, notes: parseNotes(load(`notes:${room.code}`), game) });
+  return {
+    isOpen,
+    notes: stored?.notes,
+    setNotes: (notes: Notes) => {
+      if (room) save(`notes:${room.code}`, formatNotes(notes, game));
+      setStored({ game, notes });
+    },
+    toggle: () => {
+      save('notes-open', isOpen ? null : '1');
+      setOpen(!isOpen);
+    },
+  };
+}
+
 /** Toca quando algo muda, nunca ao abrir a página. */
 function useGameSounds(room: RoomView | null) {
   const previous = useRef<RoomView | null>(null);
@@ -181,7 +186,15 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
   /** A chave que estou a montar só sai do browser quando a escondo. */
   const [secret, setSecret] = useState<Draft>(emptyDraft);
   const [copied, setCopied] = useState(false);
+  const [showStandings, setShowStandings] = useState(false);
+  const [lastPhase, setLastPhase] = useState(room?.phase);
+  const notebook = useNotes(room);
   useGameSounds(room);
+  // Quando o jogo avança, volta a ele: pode ser a tua vez.
+  if (room && room.phase !== lastPhase) {
+    setLastPhase(room.phase);
+    setShowStandings(false);
+  }
 
   if (!room || !draft) return <p className="loading" role="status">{offline ? t.offline : t.loading}</p>;
 
@@ -192,6 +205,11 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
   const guessers = room.players.filter((p) => p.id !== room.setterId);
   const isTeam = room.game === 'chave' && guessers.length > 1;
   const won = room.winners.includes(room.you);
+  const canNote = room.phase === 'adivinhar' && !isSetter && room.guesses.length < MAX_GUESSES;
+  const hasNotes = canNote && notebook.isOpen;
+  const hasTabs = !isAlone && room.phase !== 'espera';
+  const isStandings = hasTabs && showStandings;
+  const duel = duelScore(room);
   const dailyTitle = room.day ? `${t.daily} #${dayNumber(room.day)}` : '';
   const needsReset = secret.some(Boolean) && !(room.phase === 'escolher' && isSetter);
   if (needsReset) setSecret(emptyDraft());
@@ -217,6 +235,15 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
     }
     if (isSetter) return won ? t.resisted : t.crackedByOthers;
     return won ? t.cracked : t.notCracked;
+  };
+
+  /** O que o jogo que acabou mudou na ronda. */
+  const roundText = () => {
+    const round = room.rounds.at(-1);
+    if (isAlone || room.game === 'corrida' || !round) return null;
+    if (!round.winners) return t.roundContinues(round.number);
+    if (round.winners.length === 0) return t.roundTied(round.number);
+    return t.roundWon(round.number, round.winners.map((id) => round.scores.find((s) => s.id === id)!.name).join(', '));
   };
 
   const startLabel = () => {
@@ -263,6 +290,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
             <div className="lead attempt">
               <span role="status">{t.attempt(room.guesses.length + 1, MAX_GUESSES)}</span>
               {endsAt !== null && <Countdown endsAt={endsAt} onEnd={() => void sync()} />}
+              {canNote && <button type="button" className="notes-toggle" aria-pressed={hasNotes} onClick={notebook.toggle}>{t.notes}</button>}
             </div>
             {isSetter ? (
               <div className="secret">
@@ -271,7 +299,10 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
               </div>
             ) : (
               <>
-                <Composer draft={draft} mode={room.mode} onChange={setDraft} />
+                <Composer
+                  draft={draft} mode={room.mode} onChange={setDraft}
+                  notes={hasNotes ? notebook.notes : undefined} onNotes={notebook.setNotes}
+                />
                 <button
                   className="primary"
                   disabled={!isValidCode(draft, room.mode) || room.confirms.includes(room.you)}
@@ -287,6 +318,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
         return (
           <>
             <p className="headline" role="status" data-won={won || undefined}>{headline()}</p>
+            {roundText() && <p className="round-text">{roundText()}</p>}
             <div className="secret">
               <span>{t.secretWas}</span>
               <PegRow slots={room.secret ?? emptyDraft()} label={t.secretWas} />
@@ -313,7 +345,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
   };
 
   return (
-    <main className="room" data-phase={room.phase}>
+    <main className="room" data-phase={room.phase} data-notes={(hasNotes && !isStandings) || undefined}>
       {room.phase === 'fim' && won && <Confetti />}
       <div className="room-bar">
         {isAlone ? (
@@ -330,11 +362,25 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
         <button className="quiet" onClick={exit}>{isDaily ? t.back : isAlone ? t.soloLeave : t.leave}</button>
       </div>
       <div className="standing">
-        {isDaily ? <p className="solo-score">{t.dailyIntro}</p> : isAlone ? <SoloScore room={room} /> : <Ranking room={room} />}
-        {room.game === 'corrida' && room.phase !== 'espera' && <Rivals room={room} />}
+        {isDaily ? <p className="solo-score">{t.dailyIntro}</p> : isAlone ? <SoloScore room={room} /> : null}
+        {!hasTabs && !isAlone && (room.rounds.length > 0 ? <Standings room={room} /> : <Ranking room={room} />)}
+        {hasTabs && (
+          <div className="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={!isStandings} onClick={() => setShowStandings(false)}>{t.gameTab}</button>
+            <button type="button" role="tab" aria-selected={isStandings} onClick={() => setShowStandings(true)}>
+              {t.ranking}{' '}
+              {duel && <b>{duel.you.wins}-{duel.other.wins}</b>}
+            </button>
+          </div>
+        )}
+        {room.game === 'corrida' && hasTabs && !isStandings && <Rivals room={room} />}
       </div>
-      {room.phase !== 'espera' && <Board room={room} draft={draft} />}
-      <section className="panel">{panel()}</section>
+      {isStandings ? <Standings room={room} /> : (
+        <>
+          {room.phase !== 'espera' && <Board room={room} draft={draft} hasNotes={hasNotes} />}
+          <section className="panel">{panel()}</section>
+        </>
+      )}
       {(offline || error) && <p className="toast" role="alert">{offline ? t.offline : t.errors[error!]}</p>}
     </main>
   );
