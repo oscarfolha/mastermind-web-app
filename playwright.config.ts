@@ -13,6 +13,8 @@ export default defineConfig({
   use: { baseURL: external ?? `http://localhost:${PORT}`, locale: 'pt-PT', colorScheme: 'dark', trace: 'on-first-retry' },
   projects: [
     { name: 'telemovel', use: devices['Pixel 7'] },
+    // O Chrome do iPhone usa o motor do Safari.
+    { name: 'iphone', use: devices['iPhone 14'] },
     { name: 'computador', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
   ],
   webServer: external ? undefined : {

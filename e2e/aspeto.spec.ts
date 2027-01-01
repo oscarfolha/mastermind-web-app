@@ -34,7 +34,7 @@ test('modo claro, guardado entre visitas', async ({ page, browser }) => {
 });
 
 test('cabe num ecrã pequeno do Chrome, com as barras à vista', async ({ page, browser }) => {
-  test.skip(test.info().project.name !== 'telemovel');
+  test.skip(test.info().project.name === 'computador');
   await page.setViewportSize({ width: 360, height: 640 });
   const code = await createRoom(page, 'Ana');
   await joinByLink(await opponent(browser), code, 'Rui');

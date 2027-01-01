@@ -16,7 +16,7 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 
 - `npm run dev`: app e API, com salas em memória
 - `npm test`, `npm run lint`, `npm run build` (inclui tipos)
-- `npm run e2e -- --project=telemovel` ou `computador`
+- `npm run e2e -- --project=telemovel`, `iphone` (WebKit) ou `computador`
 - `npm run check`: tudo
 
 ## Mapa
@@ -28,7 +28,7 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 - `server/store.ts`: Redis ou memória
 - `server/main.ts`: servidor do container (app compilada + `/api/room`). `Dockerfile.vercel`: a imagem de produção
 - `src/useRoom.ts`: polling e fila de ações. `src/Composer.tsx`: arrastar. `src/i18n.ts`: todos os textos
-- `tests/`: Vitest. `e2e/`: Playwright, sempre telemóvel contra computador
+- `tests/`: Vitest. `e2e/`: Playwright, sempre telemóvel contra computador. O gesto de arrastar com o dedo só é simulado no Android; no iPhone, confirmar à mão
 
 ## Regras do jogo que enganam
 

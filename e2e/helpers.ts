@@ -10,7 +10,7 @@ export async function shot(page: Page, name: string) {
 
 /** O adversário joga sempre no outro tipo de aparelho: telemóvel contra computador. */
 export async function opponent(browser: Browser): Promise<Page> {
-  const isPhone = test.info().project.name === 'telemovel';
+  const isPhone = test.info().project.name !== 'computador';
   const context = await browser.newContext({
     ...(isPhone ? devices['Desktop Chrome'] : devices['Pixel 7']),
     baseURL: test.info().project.use.baseURL, locale: 'pt-PT', colorScheme: 'dark',
@@ -40,14 +40,18 @@ async function center(locator: ReturnType<Page['locator']>) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Arrasta com o rato, ou com um dedo a sério quando o aparelho é tátil. */
+/**
+ * Arrasta com um dedo a sério no Android. No iPhone usa o rato, porque o Playwright não simula
+ * o arrastar com o dedo no WebKit: testa o motor, mas não o gesto.
+ */
 export async function drag(page: Page, from: ReturnType<Page['locator']>, to: ReturnType<Page['locator']> | { x: number; y: number }) {
   await expect(from).toBeEnabled();
   await from.scrollIntoViewIfNeeded();
   const a = await center(from);
   const b = 'x' in to ? to : await center(to);
   const steps = Array.from({ length: 6 }, (_, i) => ({ x: a.x + ((b.x - a.x) * (i + 1)) / 6, y: a.y + ((b.y - a.y) * (i + 1)) / 6 }));
-  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+  const isAndroid = await page.evaluate(() => navigator.userAgent.includes('Android'));
+  if (isAndroid) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
     for (const p of steps) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
