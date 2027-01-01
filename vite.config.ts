@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { handle } from './server/handler.js';
 import { memoryStore } from './server/store.js';
 
-/** Serve /api/room em `dev` e `preview` com as salas em memória: não é preciso Redis para desenvolver. */
+/** Serve /api/room em `npm run dev` com as salas em memória: não é preciso Redis para desenvolver. */
 function localApi(): Plugin {
   const store = memoryStore();
   const use = (middlewares: Connect.Server) => {
@@ -24,7 +24,6 @@ function localApi(): Plugin {
   return {
     name: 'local-api',
     configureServer: (server) => use(server.middlewares),
-    configurePreviewServer: (server) => use(server.middlewares),
   };
 }
 

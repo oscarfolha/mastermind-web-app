@@ -1,6 +1,6 @@
 # Mastermind
 
-Jogo Mastermind online em salas. React + Vite no browser, uma função na Vercel, Redis (Upstash) para guardar as salas. Textos e comentários em português europeu.
+Jogo Mastermind online em salas. React + Vite no browser, um servidor Node num container Docker na Vercel, Redis (Upstash) para guardar as salas. Textos e comentários em português europeu.
 
 ## Manter a documentação atualizada
 
@@ -10,7 +10,7 @@ Faz parte de cada mudança, não fica para depois:
 - Muda a estrutura, os comandos ou uma regra deste ficheiro → `CLAUDE.md`.
 - Mudam as regras do jogo → também `rules` em `src/i18n.ts`, nas 4 línguas.
 
-O CI falha se `src/`, `shared/`, `server/` ou `api/` mudarem sem nenhum dos dois primeiros. A etiqueta `sem-docs` no PR salta a verificação; usa-a só se nada mudou para quem joga nem para quem programa.
+O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum dos dois primeiros. A etiqueta `sem-docs` no PR salta a verificação; usa-a só se nada mudou para quem joga nem para quem programa.
 
 ## Comandos
 
@@ -24,9 +24,9 @@ O CI falha se `src/`, `shared/`, `server/` ou `api/` mudarem sem nenhum dos dois
 - `shared/game.ts`: regras puras (pontuação, repetidas, montar a jogada)
 - `shared/protocol.ts`: tipos do que viaja entre browser e servidor
 - `server/rooms.ts`: estado da sala, ações e `viewFor` (o que cada jogador pode ver)
-- `server/handler.ts`: pedidos, sessões e gravação. Partilhado pela Vercel, pelo Vite e pelos testes
+- `server/handler.ts`: pedidos, sessões e gravação. Partilhado pelo container, pelo Vite e pelos testes
 - `server/store.ts`: Redis ou memória
-- `api/room.ts`: a função da Vercel
+- `server/main.ts`: servidor do container (app compilada + `/api/room`). `Dockerfile.vercel`: a imagem de produção
 - `src/useRoom.ts`: polling e fila de ações. `src/Composer.tsx`: arrastar. `src/i18n.ts`: todos os textos
 - `tests/`: Vitest. `e2e/`: Playwright, sempre telemóvel contra computador
 
@@ -43,11 +43,12 @@ O CI falha se `src/`, `shared/`, `server/` ou `api/` mudarem sem nenhum dos dois
 - Cada gravação compara com o valor lido (`Store.replace`) e repete se outro pedido chegou primeiro.
 - `rev` sobe a cada mudança visível. O browser ignora respostas com `rev` mais antigo.
 - O servidor devolve códigos de erro (`ErrorCode`); o texto vive em `src/i18n.ts`. Um texto novo entra nas 4 línguas, e o TypeScript obriga.
-- Imports relativos terminam em `.js`, mesmo para `.ts`. Sem isso a função falha na Vercel, e só lá.
+- Imports relativos terminam em `.js`, mesmo para `.ts`.
+- O container não guarda nada: a Vercel corre várias instâncias e adormece-as. Estado só no Redis.
 - O drag and drop usa Pointer Events: o nativo do HTML não funciona com o dedo no Android.
 - O tabuleiro tem as mesmas cores nos dois temas. Cada cor tem um símbolo, para daltónicos.
 - O plano gratuito do Redis tem limite de comandos: cuidado ao mexer no intervalo do polling ou em `PRESENCE_MS`.
 
 ## CI
 
-`.github/workflows/ci.yml`: qualidade, documentação, Playwright e prints. Os prints vão para o ramo `ci-prints` e aparecem num comentário do PR, atualizado a cada push. Não apagues esse ramo: os comentários apontam para lá.
+`.github/workflows/ci.yml`: qualidade, documentação, Playwright contra a imagem Docker, e prints. A publicação é da Vercel: um merge para o `main` faz lá o build da imagem e publica-a. Os prints vão para o ramo `ci-prints` e aparecem num comentário do PR, atualizado a cada push. Não apagues esse ramo: os comentários apontam para lá.

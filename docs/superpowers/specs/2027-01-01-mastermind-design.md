@@ -16,7 +16,7 @@
 3. **Supabase Realtime:** push em vez de polling, mas os projetos gratuitos adormecem e é mais peso do que o jogo precisa.
 
 ## Como funciona
-- `shared/`: regras puras, sem rede. `server/`: salas e armazenamento. `api/room.ts`: a função. `src/`: React.
+- `shared/`: regras puras, sem rede. `server/`: salas e armazenamento. `server/main.ts`: servidor do container Docker que a Vercel constrói e publica em cada merge. `src/`: React.
 - O servidor decide tudo. A chave só sai para quem a escolheu, ou para todos no fim do jogo.
 - O cliente pergunta pelo estado a cada 1,5 s com a página visível. Pára em segundo plano e abranda sem atividade.
 - Cada escrita só é aceite se a sala não mudou entretanto; senão repete.

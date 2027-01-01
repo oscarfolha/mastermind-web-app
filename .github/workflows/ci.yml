@@ -48,7 +48,15 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # A mesma imagem que a Vercel vai construir e publicar.
+      - run: docker build -f Dockerfile.vercel -t mastermind .
+      - run: docker run -d --name mastermind -p 4173:80 mastermind
+      - run: curl --retry 20 --retry-delay 1 --retry-all-errors -fsS -o /dev/null http://localhost:4173/
       - run: npm run e2e -- --project=${{ matrix.projeto }}
+        env:
+          BASE_URL: http://localhost:4173
+      - run: docker logs mastermind
+        if: failure()
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

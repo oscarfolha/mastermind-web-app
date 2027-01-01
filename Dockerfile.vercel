@@ -1,0 +1,16 @@
+# A imagem que corre em produção. A Vercel faz o build deste ficheiro em cada push.
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# O servidor sai do build num só ficheiro, sem node_modules.
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist-server ./dist-server
+EXPOSE 80
+CMD ["node", "dist-server/main.js"]

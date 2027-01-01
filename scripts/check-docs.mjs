@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 
 const base = process.argv[2] ?? 'origin/main';
 const changed = execFileSync('git', ['diff', '--name-only', `${base}...HEAD`], { encoding: 'utf8' }).split('\n');
-const app = changed.filter((f) => /^(src|shared|server|api)\//.test(f));
+const app = changed.filter((f) => /^(src|shared|server)\/|^Dockerfile/.test(f));
 const docs = changed.filter((f) => f === 'docs/USER_GUIDE.md' || f.endsWith('CLAUDE.md'));
 
 if (app.length > 0 && docs.length === 0) {
