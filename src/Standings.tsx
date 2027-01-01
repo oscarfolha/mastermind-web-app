@@ -1,6 +1,7 @@
 import { MAX_GUESSES } from '../shared/game.js';
-import type { RoomView, RoundView } from '../shared/protocol.js';
-import { useT } from './i18n.js';
+import { pointsToWin, type PlayerView, type RoomGame, type RoomView, type RoundView } from '../shared/protocol.js';
+import { wasDecidedByTime } from '../shared/rounds.js';
+import { clock, useT } from './i18n.js';
 
 /** O resultado de um contra um, do teu lado primeiro; null com mais jogadores. */
 export function duelScore(room: RoomView) {
@@ -33,7 +34,7 @@ export function Ranking({ room }: { room: RoomView }) {
   );
 }
 
-function Round({ round }: { round: RoundView }) {
+export function Round({ round }: { round: RoundView }) {
   const t = useT();
   const { winners } = round;
   return (
@@ -42,6 +43,7 @@ function Round({ round }: { round: RoundView }) {
         {t.round(round.number)}
         {!winners && <small>{t.roundOpen}</small>}
         {winners?.length === 0 && <small>{t.roundTie}</small>}
+        {winners && wasDecidedByTime(round.scores, winners) && <small>{t.byTime}</small>}
       </h3>
       <ul>
         {round.scores.map((s) => (
@@ -50,6 +52,7 @@ function Round({ round }: { round: RoundView }) {
             {winners?.includes(s.id) && <span className="point">+1</span>}
             <span className="tries">
               {s.tries.length === 0 ? t.noGuesses : s.tries.map((n) => `${n ?? '–'}/${MAX_GUESSES}`).join(' + ')}
+              {s.time !== undefined && s.tries.some((n) => n !== null) && <small> {clock(s.time)}</small>}
             </span>
           </li>
         ))}
@@ -58,11 +61,40 @@ function Round({ round }: { round: RoundView }) {
   );
 }
 
+function StatsTable({ players }: { players: PlayerView[] }) {
+  const t = useT();
+  const rows: [string, (p: PlayerView) => string | number][] = [
+    [t.stats.solved, ({ stats: s }) => `${s.solved}/${s.games}`],
+    [t.stats.average, ({ stats: s }) => (s.solved ? t.decimal(s.tries / s.solved) : '–')],
+    [t.stats.best, ({ stats: s }) => (s.best ? `${s.best}/${MAX_GUESSES}` : '–')],
+    [t.stats.streak, ({ stats: s }) => s.bestStreak],
+    [t.stats.titles, ({ stats: s }) => s.titles],
+  ];
+  return (
+    <section className="stats">
+      <h3>{t.stats.title}</h3>
+      {/* Com muitos jogadores, a tabela desliza para o lado. */}
+      <div>
+        <table>
+          <thead><tr><td />{players.map((p) => <th key={p.id} scope="col">{p.name}</th>)}</tr></thead>
+          <tbody>
+            {rows.map(([label, value]) => (
+              <tr key={label}><th scope="row">{label}</th>{players.map((p) => <td key={p.id}>{value(p)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 /** Quem vai à frente, os pontos e as rondas, da mais recente para a mais antiga. */
 export function Standings({ room }: { room: RoomView }) {
   const t = useT();
   const duel = duelScore(room);
+  const champion = room.players.find((p) => p.id === room.champion);
   const headline = () => {
+    if (champion) return champion.id === room.you ? t.youChampion : t.champion(champion.name);
     if (!duel) return null;
     const [first, second] = [duel.you, duel.other].toSorted((a, b) => b.wins - a.wins);
     const score = `${first!.wins}-${second!.wins}`;
@@ -70,11 +102,13 @@ export function Standings({ room }: { room: RoomView }) {
   };
   return (
     <section className="standings">
-      {duel && <p className="headline">{headline()}</p>}
+      {(duel || champion) && <p className="headline">{headline()}</p>}
+      {room.bestOf > 0 && !champion && <p className="standings-help">{t.seriesHelp(pointsToWin(room.bestOf))}</p>}
       <Ranking room={room} />
       {room.rounds.length === 0
-        ? <p className="standings-help">{t.roundHelp}</p>
+        ? <p className="standings-help">{t.gameHelp[room.game as RoomGame]}</p>
         : <ol className="rounds">{room.rounds.toReversed().map((r) => <Round key={r.number} round={r} />)}</ol>}
+      {room.players.some((p) => p.stats.games > 0) && <StatsTable players={room.players} />}
     </section>
   );
 }

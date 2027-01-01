@@ -19,6 +19,8 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
   const [room, setRoom] = useState<RoomView | null>(null);
   /** Quando acaba o tempo desta jogada, no relógio deste aparelho. */
   const [endsAt, setEndsAt] = useState<number | null>(null);
+  /** Quando o tabuleiro me apareceu, no relógio deste aparelho. */
+  const [startedAt, setStartedAt] = useState<number | null>(null);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
   /** A minha alteração à jogada, mostrada antes de o servidor responder. */
@@ -47,6 +49,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
         alone.current = next.game === 'solo' || next.game === 'diario';
         setRoom(next);
         setEndsAt(next.timeLeft === null ? null : Date.now() + next.timeLeft);
+        setStartedAt(next.elapsed === null ? null : Date.now() - next.elapsed);
       } catch (e) {
         if (!(e instanceof RequestError)) throw e;
         if (e.gone) goneRef.current(e.code as ErrorCode);
@@ -109,5 +112,5 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
 
   const sync = useCallback(() => run({ type: 'sync' }), [run]);
 
-  return { room, endsAt, sync, draft: pendingDraft ?? room?.draft ?? null, offline, error, send, setDraft };
+  return { room, endsAt, startedAt, sync, draft: pendingDraft ?? room?.draft ?? null, offline, error, send, setDraft };
 }

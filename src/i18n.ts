@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Color, Mode } from '../shared/game.js';
-import type { ErrorCode } from '../shared/protocol.js';
+import type { ErrorCode, RoomGame } from '../shared/protocol.js';
 
 export const LANGS = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français' } as const;
 export type Lang = keyof typeof LANGS;
@@ -35,8 +35,31 @@ export interface Messages {
   shareResult: string;
   resultCopied: string;
   game: string;
-  games: { chave: string; corrida: string };
-  raceIntro: string;
+  games: Record<RoomGame, string>;
+  /** Aparece ao escolher o jogo: diz como se joga e quem ganha. */
+  gameHelp: Record<RoomGame, string>;
+  gameStays: string;
+  ready: (players: number) => string;
+  series: string;
+  endless: string;
+  bestOf: (n: number) => string;
+  seriesHelp: (points: number) => string;
+  newSeries: string;
+  youChampion: string;
+  champion: (name: string) => string;
+  sameAgain: string;
+  wonRound: string;
+  lostRound: (names: string) => string;
+  allTied: string;
+  byTime: string;
+  timeSpent: string;
+  solvedWaiting: (tries: number, time: string) => string;
+  review: string;
+  reviewHelp: (n: number) => string;
+  keysLeft: (n: number) => string;
+  bestGuess: string;
+  decimal: (n: number) => string;
+  stats: { title: string; solved: string; average: string; best: string; streak: string; titles: string };
   raceAgain: string;
   wonRace: string;
   lostRace: (name: string) => string;
@@ -55,7 +78,6 @@ export interface Messages {
   round: (n: number) => string;
   roundOpen: string;
   roundTie: string;
-  roundHelp: string;
   roundContinues: (n: number) => string;
   roundTied: (n: number) => string;
   roundWon: (n: number, names: string) => string;
@@ -103,12 +125,12 @@ export interface Messages {
     exampleRed: string;
     modesTitle: string;
     modesText: string;
-    /** Solo, desafio, corrida, tempo e notas. */
     more: { title: string; text: string }[];
-    teamTitle: string;
-    teamText: string;
     winTitle: string;
     winText: string;
+    gamesTitle: string;
+    gamesText: string;
+    games: Record<RoomGame, string>;
   };
 }
 
@@ -142,8 +164,34 @@ const pt: Messages = {
   shareResult: 'Partilhar resultado',
   resultCopied: 'Resultado copiado',
   game: 'Jogo',
-  games: { chave: 'Um esconde', corrida: 'Corrida' },
-  raceIntro: 'O computador esconde uma chave igual para todos. Ganha o primeiro a descobrir.',
+  games: { chave: 'Um esconde', corrida: 'Corrida', mesma: 'Mesma chave' },
+  gameHelp: {
+    chave: 'Um jogador escolhe a chave e os outros tentam descobri-la. A ronda acaba quando todos já tiverem escolhido uma. Ganha quem gastar menos tentativas; em empate, quem for mais rápido.',
+    corrida: 'O computador esconde uma chave igual para todos, cada um no seu tabuleiro. Ganha o primeiro a acertar, mesmo que gaste mais tentativas.',
+    mesma: 'O computador esconde uma chave igual para todos, cada um no seu tabuleiro. Todos jogam até ao fim. Ganha quem gastar menos tentativas; em empate, quem for mais rápido.',
+  },
+  gameStays: 'Depois do primeiro jogo já não muda nesta sala.',
+  ready: (n) => `Tudo pronto: ${n} jogadores.`,
+  series: 'Campeonato',
+  endless: 'Sem fim',
+  bestOf: (n) => `Melhor de ${n}`,
+  seriesHelp: (n) => `É campeão quem chegar primeiro a ${n} pontos.`,
+  newSeries: 'Novo campeonato',
+  youChampion: 'Ganhaste o campeonato!',
+  champion: (n) => `${n} ganhou o campeonato`,
+  sameAgain: 'Nova chave',
+  wonRound: 'Ganhaste a ronda!',
+  lostRound: (n) => `Ronda para ${n}`,
+  allTied: 'Empate!',
+  byTime: 'decidiu o tempo',
+  timeSpent: 'Tempo gasto',
+  solvedWaiting: (n, time) => `Descobriste à ${n}.ª tentativa, em ${time}. À espera dos outros…`,
+  review: 'Rever o jogo',
+  reviewHelp: (n) => `No início havia ${n} chaves possíveis. Vê quantas sobravam depois de cada jogada.`,
+  keysLeft: (n) => (n === 1 ? 'sobra 1' : `sobram ${n}`),
+  bestGuess: 'a melhor',
+  decimal: (n) => n.toFixed(1).replace('.', ','),
+  stats: { title: 'Estatísticas', solved: 'Chaves descobertas', average: 'Média de tentativas', best: 'Melhor jogo', streak: 'Rondas ganhas seguidas', titles: 'Campeonatos' },
   raceAgain: 'Nova corrida',
   wonRace: 'Ganhaste a corrida!',
   lostRace: (n) => `${n} descobriu primeiro`,
@@ -162,7 +210,6 @@ const pt: Messages = {
   round: (n) => `Ronda ${n}`,
   roundOpen: 'em curso',
   roundTie: 'empate',
-  roundHelp: 'Cada ronda acaba quando todos já esconderam uma chave. Quem a descobrir em menos tentativas ganha 1 ponto.',
   roundContinues: (n) => `A ronda ${n} acaba quando todos tiverem escondido uma chave.`,
   roundTied: (n) => `Ronda ${n} empatada: ninguém pontua.`,
   roundWon: (n, w) => `Ronda ${n}: 1 ponto para ${w}`,
@@ -212,6 +259,7 @@ const pt: Messages = {
     notInRoom: 'Já não estás nesta sala. Entra outra vez com o teu nome.',
     hostOnly: 'Só quem criou a sala muda as regras.',
     betweenGames: 'As regras só mudam entre jogos.',
+    gameFixed: 'O jogo desta sala já está escolhido. Para jogar outro, cria uma sala nova.',
     needPlayers: 'É preciso pelo menos mais um jogador.',
     notYourTurn: 'Agora não é a tua vez.',
     breaksRules: 'Essas cores não respeitam as regras da sala.',
@@ -239,14 +287,21 @@ const pt: Messages = {
     more: [
       { title: 'Jogar sozinho', text: 'O computador escolhe a chave ao acaso e tu tentas descobri-la. Não precisas de nome nem de código, e também escolhes se as cores se podem repetir.' },
       { title: 'Desafio do dia', text: 'Uma chave por dia, igual para toda a gente, que muda à meia-noite de Lisboa. Só tens um jogo por dia. No fim podes partilhar o resultado: mostra as pistas, nunca as cores.' },
-      { title: 'Corrida', text: 'Em vez de um esconder, o computador escolhe a chave e cada jogador tem o seu tabuleiro. Vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. Ganha o primeiro a acertar.' },
+      { title: 'Campeonato', text: 'Quem criou a sala pode escolher à melhor de 3 ou de 5. É campeão quem chegar primeiro a 2 ou 3 pontos; se houver empate à frente, joga-se mais uma ronda. Depois os pontos recomeçam do zero. Sem fim, somam-se os pontos sem parar.' },
+      { title: 'Rever o jogo', text: 'No fim, abre Rever o jogo para veres quantas chaves ainda eram possíveis depois de cada jogada, e qual foi a melhor: a que eliminou a maior parte delas.' },
+      { title: 'Estatísticas', text: 'No separador Classificação vês, para cada jogador, as chaves descobertas, a média de tentativas, o melhor jogo, a maior série de rondas ganhas e os campeonatos.' },
       { title: 'Tempo por jogada', text: 'Quem criou a sala pode dar 30 segundos, 1 ou 2 minutos a cada jogada. Quando o tempo acaba, as quatro cores seguem como estão; se faltar alguma, perdes a tentativa.' },
       { title: 'Notas', text: 'Carrega em Notas, ao lado da tentativa, para pensar antes de jogar. Arrasta as cores para a coluna de cada buraco, ou para Fora se já as excluíste. Dali podes arrastá-las para a jogada. Só tu vês as tuas notas.' },
     ],
-    teamTitle: 'Mais de dois jogadores',
-    teamText: 'Um escolhe e os outros partilham a mesma jogada. Só segue quando todos concordam, e mudar uma cor anula as confirmações.',
     winTitle: 'Quem ganha',
-    winText: 'No jogo a dois, cada ronda tem dois jogos: cada um esconde uma chave e descobre a do outro. Quem gastar menos tentativas ganha 1 ponto; com as mesmas, ninguém pontua. Não descobrir conta como pior do que 12. Com mais jogadores, a ronda acaba quando todos tiverem escondido uma chave e somam-se as tentativas. Na corrida, o ponto é de quem acerta primeiro. A classificação dura enquanto a sala existir.',
+    winText: 'Em Um esconde e em Mesma chave, cada ronda vale 1 ponto para quem gastar menos tentativas. Com as mesmas, ganha quem demorou menos tempo; se até o tempo for igual, cada um desses ganha 1 ponto, mas se empatarem todos ninguém pontua. O teu tempo só conta a partir do momento em que vês o tabuleiro. Não descobrir é pior do que descobrir à 12.ª. Na Corrida, o ponto é do primeiro a acertar. A classificação dura enquanto a sala existir.',
+    gamesTitle: 'Os jogos de uma sala',
+    gamesText: 'Uma sala pode ter de 2 a 8 jogadores. Quem a criou escolhe um de três jogos antes da primeira partida. Depois fica fixo; para jogar outro, cria-se uma sala nova.',
+    games: {
+      chave: 'Um jogador esconde a chave e os outros descobrem-na; no jogo seguinte troca quem esconde. É o jogo clássico, melhor a dois. Com mais, os que adivinham partilham a mesma jogada, que só segue quando todos concordam. A ronda acaba quando todos já tiverem escondido uma chave, e somam-se as tentativas.',
+      corrida: 'O computador esconde a mesma chave para todos e cada um tem o seu tabuleiro. Vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. Acaba assim que alguém acertar, e o ponto é dessa pessoa. Conta a velocidade, não o número de tentativas.',
+      mesma: 'Também é a mesma chave para todos, cada um no seu tabuleiro, mas ninguém é interrompido: a ronda só acaba quando todos descobrirem a chave ou gastarem as doze tentativas. O ponto é de quem gastou menos. É o mais justo, porque a chave é igual. Quem se ausentar 2 minutos deixa de atrasar os outros.',
+    },
   },
 };
 
@@ -280,8 +335,34 @@ const en: Messages = {
   shareResult: 'Share result',
   resultCopied: 'Result copied',
   game: 'Game',
-  games: { chave: 'One hides', corrida: 'Race' },
-  raceIntro: 'The computer hides one code for everyone. The first to crack it wins.',
+  games: { chave: 'One hides', corrida: 'Race', mesma: 'Same code' },
+  gameHelp: {
+    chave: 'One player picks the code and the others try to crack it. The round ends once everyone has picked one. Fewest tries wins; if tied, the fastest.',
+    corrida: 'The computer hides one code for everyone, each on their own board. The first to crack it wins, even with more tries.',
+    mesma: 'The computer hides one code for everyone, each on their own board. Everybody plays to the end. Fewest tries wins; if tied, the fastest.',
+  },
+  gameStays: 'It stays fixed in this room after the first game.',
+  ready: (n) => `All set: ${n} players.`,
+  series: 'Championship',
+  endless: 'No end',
+  bestOf: (n) => `Best of ${n}`,
+  seriesHelp: (n) => `The first to reach ${n} points is the champion.`,
+  newSeries: 'New championship',
+  youChampion: 'You won the championship!',
+  champion: (n) => `${n} won the championship`,
+  sameAgain: 'New code',
+  wonRound: 'You won the round!',
+  lostRound: (n) => `Round goes to ${n}`,
+  allTied: 'It’s a tie!',
+  byTime: 'decided on time',
+  timeSpent: 'Time spent',
+  solvedWaiting: (n, time) => `You cracked it on try ${n}, in ${time}. Waiting for the others…`,
+  review: 'Review the game',
+  reviewHelp: (n) => `There were ${n} possible codes at the start. See how many were left after each guess.`,
+  keysLeft: (n) => `${n} left`,
+  bestGuess: 'best',
+  decimal: (n) => n.toFixed(1),
+  stats: { title: 'Statistics', solved: 'Codes cracked', average: 'Average tries', best: 'Best game', streak: 'Rounds won in a row', titles: 'Championships' },
   raceAgain: 'New race',
   wonRace: 'You won the race!',
   lostRace: (n) => `${n} cracked it first`,
@@ -300,7 +381,6 @@ const en: Messages = {
   round: (n) => `Round ${n}`,
   roundOpen: 'in progress',
   roundTie: 'tie',
-  roundHelp: 'A round ends once everyone has hidden a code. Whoever cracks theirs in the fewest tries gets 1 point.',
   roundContinues: (n) => `Round ${n} ends once everyone has hidden a code.`,
   roundTied: (n) => `Round ${n} is a tie: nobody scores.`,
   roundWon: (n, w) => `Round ${n}: 1 point for ${w}`,
@@ -350,6 +430,7 @@ const en: Messages = {
     notInRoom: 'You are no longer in this room. Join again with your name.',
     hostOnly: 'Only the room creator can change the rules.',
     betweenGames: 'Rules can only change between games.',
+    gameFixed: 'This room’s game is already set. Create a new room to play another.',
     needPlayers: 'You need at least one more player.',
     notYourTurn: 'It is not your turn right now.',
     breaksRules: 'Those colours break the room rules.',
@@ -377,14 +458,21 @@ const en: Messages = {
     more: [
       { title: 'Playing solo', text: 'The computer picks a random code and you try to crack it. You need no name or room code, and you still choose whether colours can repeat.' },
       { title: 'Daily challenge', text: 'One code a day, the same for everyone, changing at midnight in Lisbon. You get one game a day. At the end you can share your result: it shows the clues, never the colours.' },
-      { title: 'Race', text: 'Instead of one player hiding, the computer picks the code and each player has their own board. You can see which try the others are on and their latest clues, but not their colours. The first to crack it wins.' },
+      { title: 'Championship', text: 'The room creator can choose best of 3 or best of 5. The first to reach 2 or 3 points is the champion; if the lead is tied, you play another round. Then points start again from zero. With No end, points simply keep adding up.' },
+      { title: 'Reviewing the game', text: 'At the end, open Review the game to see how many codes were still possible after each guess, and which guess was best: the one that ruled out the largest share.' },
+      { title: 'Statistics', text: 'The Standings tab shows each player’s codes cracked, average tries, best game, longest run of rounds won and championships.' },
       { title: 'Time per try', text: 'The room creator can allow 30 seconds, 1 or 2 minutes per try. When time runs out, four placed colours are played as they are; if any is missing, you lose the try.' },
       { title: 'Notes', text: 'Press Notes, next to the try number, to think before you play. Drag colours to the column for each hole, or to Ruled out. From there you can drag them into your guess. Only you can see your notes.' },
     ],
-    teamTitle: 'More than two players',
-    teamText: 'One picks and the others share the same guess. It is only played when everyone agrees, and changing a colour clears the agreements.',
     winTitle: 'Who wins',
-    winText: 'With two players, each round has two games: each of you hides a code and cracks the other’s. Whoever needs fewer tries gets 1 point; if you need the same, nobody scores. Not cracking it counts as worse than 12. With more players, the round ends once everyone has hidden a code, and tries are added up. In a race, the point goes to whoever cracks it first. The standings last as long as the room.',
+    winText: 'In One hides and Same code, each round is worth 1 point for whoever uses the fewest tries. With the same tries, the fastest wins; if even the time is equal, each of them gets 1 point, but if everyone is tied nobody scores. Your time only starts when you see the board. Not cracking it is worse than cracking it on try 12. In a Race, the point goes to the first to crack it. The standings last as long as the room.',
+    gamesTitle: 'Games in a room',
+    gamesText: 'A room can have 2 to 8 players. Its creator picks one of three games before the first one starts. After that it is fixed; to play another, create a new room.',
+    games: {
+      chave: 'One player hides the code and the others crack it; the next game someone else hides. This is the classic, best with two. With more, the guessers share one guess, which is only played when everyone agrees. The round ends once everyone has hidden a code, and tries are added up.',
+      corrida: 'The computer hides the same code for everyone and each player has their own board. You can see which try the others are on and their latest clues, but not their colours. It ends as soon as someone cracks it, and they get the point. Speed counts, not the number of tries.',
+      mesma: 'It is also the same code for everyone, each on their own board, but nobody is cut short: the round only ends when everyone has cracked the code or used all twelve tries. The point goes to whoever used the fewest. This is the fairest game, because the code is the same. Anyone away for 2 minutes stops holding up the others.',
+    },
   },
 };
 
@@ -418,8 +506,34 @@ const es: Messages = {
   shareResult: 'Compartir resultado',
   resultCopied: 'Resultado copiado',
   game: 'Juego',
-  games: { chave: 'Uno esconde', corrida: 'Carrera' },
-  raceIntro: 'El ordenador esconde una clave igual para todos. Gana quien la descubra primero.',
+  games: { chave: 'Uno esconde', corrida: 'Carrera', mesma: 'Misma clave' },
+  gameHelp: {
+    chave: 'Un jugador elige la clave y los demás intentan descubrirla. La ronda acaba cuando todos hayan elegido una. Gana quien use menos intentos; si hay empate, quien sea más rápido.',
+    corrida: 'El ordenador esconde una clave igual para todos, cada uno en su tablero. Gana quien acierte primero, aunque use más intentos.',
+    mesma: 'El ordenador esconde una clave igual para todos, cada uno en su tablero. Todos juegan hasta el final. Gana quien use menos intentos; si hay empate, quien sea más rápido.',
+  },
+  gameStays: 'Después de la primera partida ya no cambia en esta sala.',
+  ready: (n) => `Todo listo: ${n} jugadores.`,
+  series: 'Campeonato',
+  endless: 'Sin fin',
+  bestOf: (n) => `Al mejor de ${n}`,
+  seriesHelp: (n) => `Gana el campeonato quien llegue primero a ${n} puntos.`,
+  newSeries: 'Nuevo campeonato',
+  youChampion: '¡Has ganado el campeonato!',
+  champion: (n) => `${n} ha ganado el campeonato`,
+  sameAgain: 'Nueva clave',
+  wonRound: '¡Has ganado la ronda!',
+  lostRound: (n) => `Ronda para ${n}`,
+  allTied: '¡Empate!',
+  byTime: 'decidió el tiempo',
+  timeSpent: 'Tiempo usado',
+  solvedWaiting: (n, time) => `La descubriste en el intento ${n}, en ${time}. Esperando a los demás…`,
+  review: 'Repasar la partida',
+  reviewHelp: (n) => `Al principio había ${n} claves posibles. Mira cuántas quedaban después de cada jugada.`,
+  keysLeft: (n) => (n === 1 ? 'queda 1' : `quedan ${n}`),
+  bestGuess: 'la mejor',
+  decimal: (n) => n.toFixed(1).replace('.', ','),
+  stats: { title: 'Estadísticas', solved: 'Claves descubiertas', average: 'Media de intentos', best: 'Mejor partida', streak: 'Rondas ganadas seguidas', titles: 'Campeonatos' },
   raceAgain: 'Nueva carrera',
   wonRace: '¡Has ganado la carrera!',
   lostRace: (n) => `${n} la descubrió primero`,
@@ -438,7 +552,6 @@ const es: Messages = {
   round: (n) => `Ronda ${n}`,
   roundOpen: 'en curso',
   roundTie: 'empate',
-  roundHelp: 'Cada ronda acaba cuando todos han escondido una clave. Quien la descubra en menos intentos gana 1 punto.',
   roundContinues: (n) => `La ronda ${n} acaba cuando todos hayan escondido una clave.`,
   roundTied: (n) => `Ronda ${n} empatada: nadie puntúa.`,
   roundWon: (n, w) => `Ronda ${n}: 1 punto para ${w}`,
@@ -488,6 +601,7 @@ const es: Messages = {
     notInRoom: 'Ya no estás en esta sala. Vuelve a entrar con tu nombre.',
     hostOnly: 'Solo quien creó la sala cambia las reglas.',
     betweenGames: 'Las reglas solo cambian entre partidas.',
+    gameFixed: 'El juego de esta sala ya está elegido. Para jugar a otro, crea una sala nueva.',
     needPlayers: 'Hace falta al menos un jugador más.',
     notYourTurn: 'Ahora no es tu turno.',
     breaksRules: 'Esos colores no respetan las reglas de la sala.',
@@ -515,14 +629,21 @@ const es: Messages = {
     more: [
       { title: 'Jugar solo', text: 'El ordenador elige una clave al azar y tú intentas descubrirla. No necesitas nombre ni código, y también eliges si los colores se pueden repetir.' },
       { title: 'Reto del día', text: 'Una clave al día, igual para todos, que cambia a medianoche de Lisboa. Solo tienes una partida al día. Al final puedes compartir el resultado: muestra las pistas, nunca los colores.' },
-      { title: 'Carrera', text: 'En vez de que uno esconda, el ordenador elige la clave y cada jugador tiene su tablero. Ves en qué intento van los demás y sus últimas pistas, pero no sus colores. Gana quien acierte primero.' },
+      { title: 'Campeonato', text: 'Quien creó la sala puede elegir al mejor de 3 o de 5. Gana quien llegue primero a 2 o 3 puntos; si hay empate en cabeza, se juega otra ronda. Después los puntos vuelven a cero. Sin fin, los puntos se suman sin parar.' },
+      { title: 'Repasar la partida', text: 'Al final, abre Repasar la partida para ver cuántas claves seguían siendo posibles después de cada jugada, y cuál fue la mejor: la que descartó la mayor parte.' },
+      { title: 'Estadísticas', text: 'En la pestaña Clasificación ves, para cada jugador, las claves descubiertas, la media de intentos, la mejor partida, la mayor racha de rondas ganadas y los campeonatos.' },
       { title: 'Tiempo por jugada', text: 'Quien creó la sala puede dar 30 segundos, 1 o 2 minutos a cada jugada. Cuando se acaba el tiempo, los cuatro colores se juegan como están; si falta alguno, pierdes el intento.' },
       { title: 'Notas', text: 'Pulsa Notas, junto al intento, para pensar antes de jugar. Arrastra los colores a la columna de cada hueco, o a Fuera si ya los has descartado. Desde ahí puedes arrastrarlos a la jugada. Solo tú ves tus notas.' },
     ],
-    teamTitle: 'Más de dos jugadores',
-    teamText: 'Uno elige y los demás comparten la misma jugada. Solo se envía cuando todos están de acuerdo, y cambiar un color anula las confirmaciones.',
     winTitle: 'Quién gana',
-    winText: 'Con dos jugadores, cada ronda tiene dos partidas: cada uno esconde una clave y descubre la del otro. Quien use menos intentos gana 1 punto; con los mismos, nadie puntúa. No descubrirla cuenta como peor que 12. Con más jugadores, la ronda acaba cuando todos han escondido una clave y se suman los intentos. En la carrera, el punto es de quien acierta primero. La clasificación dura mientras exista la sala.',
+    winText: 'En Uno esconde y en Misma clave, cada ronda da 1 punto a quien use menos intentos. Con los mismos, gana quien tardó menos; si hasta el tiempo es igual, cada uno de ellos gana 1 punto, pero si empatan todos nadie puntúa. Tu tiempo solo cuenta desde que ves el tablero. No descubrirla es peor que descubrirla en el intento 12. En la Carrera, el punto es de quien acierta primero. La clasificación dura mientras exista la sala.',
+    gamesTitle: 'Los juegos de una sala',
+    gamesText: 'Una sala puede tener de 2 a 8 jugadores. Quien la creó elige uno de tres juegos antes de la primera partida. Después queda fijo; para jugar a otro, se crea una sala nueva.',
+    games: {
+      chave: 'Un jugador esconde la clave y los demás la descubren; en la partida siguiente esconde otro. Es el juego clásico, mejor entre dos. Con más, quienes adivinan comparten la misma jugada, que solo se envía cuando todos están de acuerdo. La ronda acaba cuando todos han escondido una clave, y se suman los intentos.',
+      corrida: 'El ordenador esconde la misma clave para todos y cada uno tiene su tablero. Ves en qué intento van los demás y sus últimas pistas, pero no sus colores. Acaba en cuanto alguien acierta, y el punto es suyo. Cuenta la velocidad, no el número de intentos.',
+      mesma: 'También es la misma clave para todos, cada uno en su tablero, pero nadie se queda a medias: la ronda solo acaba cuando todos han descubierto la clave o gastado los doce intentos. El punto es de quien usó menos. Es el más justo, porque la clave es igual. Quien se ausente 2 minutos deja de retrasar a los demás.',
+    },
   },
 };
 
@@ -556,8 +677,34 @@ const fr: Messages = {
   shareResult: 'Partager le résultat',
   resultCopied: 'Résultat copié',
   game: 'Jeu',
-  games: { chave: 'L’un cache', corrida: 'Course' },
-  raceIntro: 'L’ordinateur cache un même code pour tous. Le premier à le trouver gagne.',
+  games: { chave: 'L’un cache', corrida: 'Course', mesma: 'Même code' },
+  gameHelp: {
+    chave: 'Un joueur choisit le code et les autres essaient de le trouver. La manche se termine quand tout le monde en a choisi un. Le moins d’essais gagne ; à égalité, le plus rapide.',
+    corrida: 'L’ordinateur cache un même code pour tous, chacun sur son plateau. Le premier à trouver gagne, même avec plus d’essais.',
+    mesma: 'L’ordinateur cache un même code pour tous, chacun sur son plateau. Tout le monde joue jusqu’au bout. Le moins d’essais gagne ; à égalité, le plus rapide.',
+  },
+  gameStays: 'Après la première partie, il ne change plus dans ce salon.',
+  ready: (n) => `Tout est prêt : ${n} joueurs.`,
+  series: 'Championnat',
+  endless: 'Sans fin',
+  bestOf: (n) => (n === 3 ? '2 manches gagnantes' : '3 manches gagnantes'),
+  seriesHelp: (n) => `Le premier à atteindre ${n} points gagne le championnat.`,
+  newSeries: 'Nouveau championnat',
+  youChampion: 'Tu as gagné le championnat !',
+  champion: (n) => `${n} a gagné le championnat`,
+  sameAgain: 'Nouveau code',
+  wonRound: 'Tu as gagné la manche !',
+  lostRound: (n) => `Manche pour ${n}`,
+  allTied: 'Égalité !',
+  byTime: 'le temps a décidé',
+  timeSpent: 'Temps utilisé',
+  solvedWaiting: (n, time) => `Trouvé à l’essai ${n}, en ${time}. On attend les autres…`,
+  review: 'Revoir la partie',
+  reviewHelp: (n) => `Au début, il y avait ${n} codes possibles. Regarde combien il en restait après chaque essai.`,
+  keysLeft: (n) => `reste ${n}`,
+  bestGuess: 'le meilleur',
+  decimal: (n) => n.toFixed(1).replace('.', ','),
+  stats: { title: 'Statistiques', solved: 'Codes trouvés', average: 'Moyenne d’essais', best: 'Meilleure partie', streak: 'Manches gagnées de suite', titles: 'Championnats' },
   raceAgain: 'Nouvelle course',
   wonRace: 'Tu as gagné la course !',
   lostRace: (n) => `${n} a trouvé en premier`,
@@ -576,7 +723,6 @@ const fr: Messages = {
   round: (n) => `Manche ${n}`,
   roundOpen: 'en cours',
   roundTie: 'égalité',
-  roundHelp: 'Une manche se termine quand tout le monde a caché un code. Qui trouve en moins d’essais gagne 1 point.',
   roundContinues: (n) => `La manche ${n} se termine quand tout le monde a caché un code.`,
   roundTied: (n) => `Manche ${n} : égalité, aucun point.`,
   roundWon: (n, w) => `Manche ${n} : 1 point pour ${w}`,
@@ -626,6 +772,7 @@ const fr: Messages = {
     notInRoom: 'Tu n’es plus dans ce salon. Rejoins-le avec ton nom.',
     hostOnly: 'Seule la personne qui a créé le salon change les règles.',
     betweenGames: 'Les règles ne changent qu’entre deux parties.',
+    gameFixed: 'Le jeu de ce salon est déjà choisi. Pour jouer à un autre, crée un nouveau salon.',
     needPlayers: 'Il faut au moins un joueur de plus.',
     notYourTurn: 'Ce n’est pas ton tour.',
     breaksRules: 'Ces couleurs ne respectent pas les règles du salon.',
@@ -653,18 +800,28 @@ const fr: Messages = {
     more: [
       { title: 'Jouer en solo', text: 'L’ordinateur choisit un code au hasard et tu essaies de le trouver. Pas besoin de nom ni de code de salon, et tu choisis aussi si les couleurs peuvent se répéter.' },
       { title: 'Défi du jour', text: 'Un code par jour, le même pour tout le monde, qui change à minuit à Lisbonne. Tu as une seule partie par jour. À la fin, tu peux partager ton résultat : il montre les indices, jamais les couleurs.' },
-      { title: 'Course', text: 'Au lieu qu’un joueur cache, l’ordinateur choisit le code et chacun a son plateau. Tu vois à quel essai en sont les autres et leurs derniers indices, mais pas leurs couleurs. Le premier à trouver gagne.' },
+      { title: 'Championnat', text: 'La personne qui a créé le salon peut choisir 2 ou 3 manches gagnantes. Le premier à atteindre 2 ou 3 points gagne ; en cas d’égalité en tête, on joue une manche de plus. Ensuite, les points repartent de zéro. Sans fin, les points s’additionnent sans s’arrêter.' },
+      { title: 'Revoir la partie', text: 'À la fin, ouvre Revoir la partie pour voir combien de codes restaient possibles après chaque essai, et quel essai était le meilleur : celui qui en a éliminé la plus grande part.' },
+      { title: 'Statistiques', text: 'L’onglet Classement montre, pour chaque joueur, les codes trouvés, la moyenne d’essais, la meilleure partie, la plus longue série de manches gagnées et les championnats.' },
       { title: 'Temps par essai', text: 'La personne qui a créé le salon peut donner 30 secondes, 1 ou 2 minutes par essai. Quand le temps est écoulé, les quatre couleurs sont jouées telles quelles ; s’il en manque une, tu perds l’essai.' },
       { title: 'Notes', text: 'Appuie sur Notes, à côté de l’essai, pour réfléchir avant de jouer. Glisse les couleurs dans la colonne de chaque trou, ou dans Exclues. De là, tu peux les glisser dans ta proposition. Toi seul·e vois tes notes.' },
     ],
-    teamTitle: 'Plus de deux joueurs',
-    teamText: 'L’un choisit et les autres partagent la même proposition. Elle part quand tout le monde est d’accord, et changer une couleur annule les confirmations.',
     winTitle: 'Qui gagne',
-    winText: 'À deux, chaque manche compte deux parties : chacun cache un code et trouve celui de l’autre. Qui utilise le moins d’essais gagne 1 point ; à égalité, personne ne marque. Ne pas trouver compte comme pire que 12. À plusieurs, la manche se termine quand tout le monde a caché un code, et les essais s’additionnent. En course, le point va à la première personne qui trouve. Le classement dure aussi longtemps que le salon.',
+    winText: 'Dans L’un cache et Même code, chaque manche donne 1 point à qui utilise le moins d’essais. À essais égaux, le plus rapide gagne ; si même le temps est égal, chacun gagne 1 point, mais si tout le monde est à égalité personne ne marque. Ton temps ne compte qu’à partir du moment où tu vois le plateau. Ne pas trouver est pire que trouver au 12e essai. Dans la Course, le point va à la première personne qui trouve. Le classement dure aussi longtemps que le salon.',
+    gamesTitle: 'Les jeux d’un salon',
+    gamesText: 'Un salon peut accueillir de 2 à 8 joueurs. La personne qui l’a créé choisit un jeu parmi trois avant la première partie. Ensuite il ne change plus ; pour jouer à un autre, il faut créer un nouveau salon.',
+    games: {
+      chave: 'Un joueur cache le code et les autres le trouvent ; à la partie suivante, quelqu’un d’autre le cache. C’est le jeu classique, idéal à deux. À plusieurs, ceux qui devinent partagent la même proposition, qui part quand tout le monde est d’accord. La manche se termine quand tout le monde a caché un code, et les essais s’additionnent.',
+      corrida: 'L’ordinateur cache le même code pour tous et chacun a son plateau. Tu vois à quel essai en sont les autres et leurs derniers indices, mais pas leurs couleurs. La partie s’arrête dès que quelqu’un trouve, et le point est pour cette personne. C’est la vitesse qui compte, pas le nombre d’essais.',
+      mesma: 'C’est aussi le même code pour tous, chacun sur son plateau, mais personne n’est interrompu : la manche se termine quand tout le monde a trouvé le code ou utilisé ses douze essais. Le point va à qui en a utilisé le moins. C’est le jeu le plus juste, car le code est le même. Après 2 minutes d’absence, on n’attend plus un joueur.',
+    },
   },
 };
 
 export const MESSAGES: Record<Lang, Messages> = { pt, en, es, fr };
+
+/** 83 → 1:23. Igual em todas as línguas. */
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export const isLang = (value: unknown): value is Lang => typeof value === 'string' && Object.hasOwn(LANGS, value);
 

@@ -2,10 +2,15 @@
 import type { Color, Draft, Guess, Mode } from './game.js';
 
 /**
- * chave: um jogador esconde, os outros adivinham juntos. corrida: todos contra a mesma chave, cada um no seu tabuleiro.
+ * chave: um jogador esconde, os outros adivinham juntos.
+ * corrida: todos contra a mesma chave, cada um no seu tabuleiro; ganha o primeiro a acertar.
+ * mesma: como a corrida, mas todos jogam até ao fim e ganha quem gastar menos tentativas.
  * solo e diario: um só jogador, chave escolhida pelo servidor.
  */
-export type Game = 'chave' | 'corrida' | 'solo' | 'diario';
+export type RoomGame = 'chave' | 'corrida' | 'mesma';
+export type Game = RoomGame | 'solo' | 'diario';
+export const ROOM_GAMES: readonly Game[] = ['chave', 'corrida', 'mesma'] satisfies RoomGame[];
+export const hasOwnBoards = (game: Game) => game === 'corrida' || game === 'mesma';
 export type Phase = 'espera' | 'escolher' | 'adivinhar' | 'fim';
 /** "acertaram": alguém descobriu a chave. "resistiu": esgotaram-se as tentativas. */
 export type Result = 'acertaram' | 'resistiu';
@@ -14,21 +19,43 @@ export type Result = 'acertaram' | 'resistiu';
 export const TURN_SECONDS = [0, 30, 60, 120] as const;
 export type TurnSeconds = (typeof TURN_SECONDS)[number];
 
+/** Campeonato à melhor de quantas rondas; 0 é sem fim. */
+export const BEST_OF = [0, 3, 5] as const;
+export type BestOf = (typeof BEST_OF)[number];
+/** Pontos que fazem um campeão. */
+export const pointsToWin = (bestOf: BestOf) => Math.ceil(bestOf / 2);
+
 export interface Options {
-  game: 'chave' | 'corrida';
+  game: RoomGame;
   mode: Mode;
   turnSeconds: TurnSeconds;
+  bestOf: BestOf;
+}
+
+/** Desde que o jogador entrou na sala; sobrevive aos campeonatos. */
+export interface Stats {
+  /** Jogos levados até ao fim, a adivinhar. */
+  games: number;
+  solved: number;
+  /** Soma das tentativas dos jogos em que descobriu. */
+  tries: number;
+  best: number | null;
+  /** Rondas ganhas de seguida: agora e no melhor momento. */
+  streak: number;
+  bestStreak: number;
+  titles: number;
 }
 
 export interface PlayerView {
   id: string;
   name: string;
-  /** Rondas ganhas; a solo, jogos ganhos. */
+  /** Rondas ganhas neste campeonato; a solo, jogos ganhos. */
   wins: number;
   online: boolean;
+  stats: Stats;
 }
 
-/** O que se vê do tabuleiro de um adversário numa corrida: só as pistas. */
+/** O que se vê do tabuleiro de um adversário com tabuleiro próprio: só as pistas. */
 export interface RivalView {
   id: string;
   clues: Omit<Guess, 'code'>[];
@@ -39,9 +66,11 @@ export interface RoundScore {
   name: string;
   /** Tentativas em cada jogo em que adivinhou; null é não ter descoberto. */
   tries: (number | null)[];
+  /** Segundos a adivinhar, no total. Falta nas rondas gravadas por uma versão anterior. */
+  time?: number;
 }
 
-/** Com chave: dura até todos terem escondido uma. Na corrida: um jogo. */
+/** Com chave: dura até todos terem escondido uma. Nos outros: um jogo. */
 export interface RoundView {
   number: number;
   scores: RoundScore[];
@@ -59,6 +88,11 @@ export interface RoomView {
   hostId: string;
   mode: Mode;
   turnSeconds: TurnSeconds;
+  bestOf: BestOf;
+  /** Quem ganhou o campeonato que acabou de terminar. */
+  champion: string | null;
+  /** As cores do jogo que está no tabuleiro: no fim, `mode` já pode ser a do próximo. */
+  playedMode: Mode;
   phase: Phase;
   round: number;
   players: PlayerView[];
@@ -72,6 +106,8 @@ export interface RoomView {
   confirms: string[];
   /** Milissegundos que faltam para esta jogada. Relativo, porque os relógios dos aparelhos não coincidem. */
   timeLeft: number | null;
+  /** Milissegundos gastos neste tabuleiro; para quando a chave é descoberta. */
+  elapsed: number | null;
   rivals: RivalView[];
   result: Result | null;
   winners: string[];
@@ -104,7 +140,7 @@ export interface ApiOk {
 /** O servidor só envia códigos; o texto de cada um está em src/i18n.ts, em todas as línguas. */
 export type ErrorCode =
   | 'nameRequired' | 'nameTooLong' | 'nameTaken' | 'badRoomCode' | 'roomNotFound' | 'roomFull' | 'notInRoom'
-  | 'hostOnly' | 'betweenGames' | 'needPlayers' | 'notYourTurn' | 'breaksRules' | 'draftChanged'
+  | 'hostOnly' | 'betweenGames' | 'gameFixed' | 'needPlayers' | 'notYourTurn' | 'breaksRules' | 'draftChanged'
   | 'badRequest' | 'busy' | 'noDatabase' | 'unknown';
 
 export interface ApiError {

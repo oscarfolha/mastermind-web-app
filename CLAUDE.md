@@ -22,6 +22,8 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 ## Mapa
 
 - `shared/game.ts`: regras puras (pontuação, repetidas, montar a jogada)
+- `shared/rounds.ts`: quem ganha uma ronda (tentativas, depois tempo)
+- `shared/review.ts`: rever o jogo, com as chaves que cada jogada deixou em aberto
 - `shared/daily.ts`: dia do desafio e texto para partilhar
 - `shared/notes.ts`: notas de quem adivinha. Vivem só no `localStorage`, nunca vão ao servidor
 - `shared/protocol.ts`: tipos do que viaja entre browser e servidor
@@ -37,10 +39,14 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 - O número **branco** é o total de cores certas, incluindo as bem colocadas. Não é o Mastermind clássico.
 - O **vermelho** é o número de posições certas.
 - `pares` = cada cor até 2 vezes. `unicas` = nunca repete.
-- Há quatro jogos (`Game`): `chave`, `corrida`, `solo` e `diario`. Só em `chave` alguém escolhe a chave; nos outros `setterId` é `null` e a chave é sorteada no servidor.
-- Na `corrida` há um tabuleiro por jogador em `room.boards`; nos outros, um só para todos. Dos rivais só saem as pistas.
+- Há cinco jogos (`Game`): `chave`, `corrida`, `mesma`, `solo` e `diario`. Só em `chave` alguém escolhe a chave; nos outros `setterId` é `null` e a chave é sorteada no servidor.
+- Em `corrida` e `mesma` (`hasOwnBoards`) há um tabuleiro por jogador em `room.boards`; nos outros, um só para todos. Dos rivais só saem as pistas.
+- A `corrida` acaba no primeiro a acertar; a `mesma` só quando todos acabaram, ou se ausentaram 2 minutos.
 - O `diario` tem a chave guardada em `diario:AAAA-MM-DD` (dia de Lisboa). "Uma vez por dia" é só por browser.
-- Numa sala, `wins` são rondas ganhas, não jogos. Com `chave`, a ronda (`room.rounds`) fecha quando todos já esconderam uma chave e ganha quem somar menos tentativas; não descobrir conta 13. Na `corrida`, cada jogo é uma ronda.
+- Numa sala, `wins` são rondas ganhas, não jogos. Com `chave`, a ronda (`room.rounds`) fecha quando todos já esconderam uma chave e ganha quem somar menos tentativas; não descobrir conta 13. Em `corrida` e `mesma`, cada jogo é uma ronda.
+- O jogo de uma sala só se escolhe com `round` a 0; depois fica fixo.
+- O tempo desempata, em segundos inteiros. O relógio de cada tabuleiro arranca quando chega a quem joga (`startClock`), não quando o jogo começa.
+- Com `bestOf`, o campeão é quem chega a `pointsToWin` sozinho à frente. Os pontos recomeçam no `start` seguinte; `stats` fica.
 
 ## Regras do código
 

@@ -1,18 +1,22 @@
 /** Estado de uma sala e o que cada jogador lhe pode fazer. */
 import { randomInt } from 'node:crypto';
 import {
-  CODE_LENGTH, MAX_GUESSES, emptyDraft, isValidCode, isValidDraft, randomCode, sameDraft, score,
+  emptyDraft, isOver, isSolved, isValidCode, isValidDraft, randomCode, sameDraft, score,
   type Color, type Draft, type Guess, type Mode,
 } from '../shared/game.js';
 import {
-  TURN_SECONDS, type Action, type ErrorCode, type Game, type Options, type Phase, type Result, type RoomView, type RoundView,
-  type TurnSeconds,
+  BEST_OF, ROOM_GAMES, TURN_SECONDS, hasOwnBoards, pointsToWin,
+  type Action, type BestOf, type ErrorCode, type Game, type Options, type Phase, type Result, type RoomView, type RoundView,
+  type Stats, type TurnSeconds,
 } from '../shared/protocol.js';
+import { roundWinners } from '../shared/rounds.js';
 
 export const MAX_PLAYERS = 8;
 export const MAX_NAME = 16;
 /** Sem notícias durante este tempo, o jogador está ausente. */
 export const AWAY_MS = 30_000;
+/** Em "mesma" joga-se sem pressa: só se deixa de esperar por alguém ao fim deste tempo. */
+export const GONE_MS = 2 * 60_000;
 /** Folga para uma jogada enviada no último segundo ainda chegar a tempo. */
 export const GRACE_MS = 1000;
 
@@ -22,6 +26,8 @@ export interface Player {
   name: string;
   wins: number;
   lastSeen: number;
+  /** Falta a quem entrou com uma versão anterior. */
+  stats?: Stats;
 }
 
 export interface Round extends RoundView {
@@ -37,6 +43,10 @@ export interface Board {
   draft: Draft;
   confirms: string[];
   deadline: number | null;
+  /** Quando o tabuleiro apareceu a quem joga: a espera pela rede não conta. */
+  startedAt: number | null;
+  /** Segundos gastos, quando acabou. */
+  time: number | null;
 }
 
 export interface Room {
@@ -46,14 +56,19 @@ export interface Room {
   day: string | null;
   mode: Mode;
   turnSeconds: TurnSeconds;
+  bestOf: BestOf;
+  /** O campeonato a que pertencem os pontos atuais. */
+  seriesOf: BestOf;
+  champion: string | null;
+  playedMode: Mode;
   phase: Phase;
   round: number;
   players: Player[];
   setterId: string | null;
-  /** Quem escolheu por último, para a vez continuar certa mesmo com corridas pelo meio. */
+  /** Quem escolheu por último. */
   lastSetterId: string | null;
   secret: Color[] | null;
-  /** Na corrida há um tabuleiro por jogador; nos outros jogos, um só para todos. */
+  /** Em "corrida" e "mesma" há um tabuleiro por jogador; nos outros jogos, um só para todos. */
   boards: Record<string, Board>;
   result: Result | null;
   /** Quem ganhou este jogo. Os pontos dependem da ronda. */
@@ -81,7 +96,8 @@ export function cleanName(value: unknown): string {
 }
 
 export const createRoom = (code: string, game: Game = 'chave'): Room => ({
-  code, rev: 1, game, day: null, mode: 'pares', turnSeconds: 0, phase: 'espera', round: 0, players: [],
+  code, rev: 1, game, day: null, mode: 'pares', turnSeconds: 0, bestOf: 0, seriesOf: 0, champion: null,
+  playedMode: 'pares', phase: 'espera', round: 0, players: [],
   setterId: null, lastSetterId: null, secret: null, boards: {}, result: null, winners: [], rounds: [],
 });
 
@@ -90,20 +106,19 @@ const isForOne = (room: Room) => room.game === 'solo' || room.game === 'diario';
 // ---------- Tabuleiros
 
 const SHARED = 'todos';
-const keyOf = (room: Room, playerId: string) => (room.game === 'corrida' ? playerId : SHARED);
-const keysOf = (room: Room) => (room.game === 'corrida' ? room.players.map((p) => p.id) : [SHARED]);
+const keyOf = (room: Room, playerId: string) => (hasOwnBoards(room.game) ? playerId : SHARED);
+const keysOf = (room: Room) => (hasOwnBoards(room.game) ? room.players.map((p) => p.id) : [SHARED]);
 const deadlineFrom = (room: Room, now: number) => (room.turnSeconds ? now + room.turnSeconds * 1000 : null);
 
 const boardAt = (room: Room, key: string): Board =>
-  (room.boards[key] ??= { guesses: [], draft: emptyDraft(), confirms: [], deadline: null });
-const isFull = (board: Board) => board.guesses.length >= MAX_GUESSES;
+  (room.boards[key] ??= { guesses: [], draft: emptyDraft(), confirms: [], deadline: null, startedAt: null, time: null });
 
 /** Quem joga neste tabuleiro. */
 const guessersOf = (room: Room, key: string) =>
   room.players.filter((p) => p.id !== room.setterId && keyOf(room, p.id) === key);
 
 function beginGuessing(room: Room, secret: Color[], now: number): void {
-  Object.assign(room, { phase: 'adivinhar', secret, boards: {}, result: null, winners: [] } satisfies Partial<Room>);
+  Object.assign(room, { phase: 'adivinhar', playedMode: room.mode, secret, boards: {}, result: null, winners: [] } satisfies Partial<Room>);
   for (const key of keysOf(room)) boardAt(room, key).deadline = deadlineFrom(room, now);
 }
 
@@ -121,37 +136,93 @@ function finish(room: Room, result: Result, winners: Player[]): void {
   else closeGame(room);
 }
 
-/** Não descobrir vale mais uma do que o máximo. */
-const totalTries = (tries: (number | null)[]) => tries.reduce<number>((sum, n) => sum + (n ?? MAX_GUESSES + 1), 0);
+const newStats = (): Stats => ({ games: 0, solved: 0, tries: 0, best: null, streak: 0, bestStreak: 0, titles: 0 });
+const statsOf = (p: Player): Stats => (p.stats ??= newStats());
 
-/** Regista as tentativas deste jogo e, se a ronda ficou completa, dá o ponto a quem gastou menos. */
+const triesOf = (board: Board) => (isSolved(board.guesses) ? board.guesses.length : null);
+const scoresOf = (room: Room) =>
+  room.players.map((p) => {
+    const board = boardAt(room, p.id);
+    return { id: p.id, name: p.name, tries: [triesOf(board)], time: board.time ?? 0 };
+  });
+
+/** Soma este jogo às estatísticas. Um jogo interrompido, como o de quem perde uma corrida, não conta. */
+function countGame(stats: Stats, board: Board): void {
+  if (!isOver(board.guesses)) return;
+  const tries = triesOf(board);
+  stats.games++;
+  if (tries === null) return;
+  stats.solved++;
+  stats.tries += tries;
+  stats.best = Math.min(stats.best ?? tries, tries);
+}
+
+/** Regista as tentativas deste jogo e, se a ronda ficou completa, dá os pontos. */
 function closeGame(room: Room): void {
-  const triesOf = (p: Player) => (room.winners.includes(p.id) ? boardAt(room, keyOf(room, p.id)).guesses.length : null);
-  let round = room.game === 'corrida' ? undefined : room.rounds.find((r) => !r.winners);
-  if (!round) {
-    round = {
-      number: (room.rounds.at(-1)?.number ?? 0) + 1, winners: null, setters: [],
-      scores: room.players.map((p) => ({ id: p.id, name: p.name, tries: [] })),
-    };
-    room.rounds = [...room.rounds, round].slice(-MAX_ROUNDS);
-  }
-  const { scores, setters } = round;
-  const isPlaying = (id: string) => scores.some((s) => s.id === id);
+  for (const p of room.players) if (p.id !== room.setterId) countGame(statsOf(p), boardAt(room, keyOf(room, p.id)));
 
-  if (room.game === 'corrida') {
-    for (const p of room.players) scores.find((s) => s.id === p.id)!.tries.push(triesOf(p));
-    round.winners = room.winners;
-  } else {
-    // A chave de quem entrou a meio da ronda, ou uma segunda da mesma pessoa, daria jogos a mais a alguém.
-    if (!room.setterId || !isPlaying(room.setterId) || setters.includes(room.setterId)) return;
-    setters.push(room.setterId);
-    for (const p of guessersOf(room, SHARED)) scores.find((s) => s.id === p.id)?.tries.push(triesOf(p));
-    if (setters.length < scores.length) return;
-    const best = Math.min(...scores.map((s) => totalTries(s.tries)));
-    const winners = scores.filter((s) => totalTries(s.tries) === best).map((s) => s.id);
-    round.winners = winners.length === scores.length ? [] : winners;
+  const number = (room.rounds.at(-1)?.number ?? 0) + 1;
+  const add = (round: Round) => {
+    room.rounds = [...room.rounds, round].slice(-MAX_ROUNDS);
+    return round;
+  };
+  if (hasOwnBoards(room.game)) {
+    add({ number, winners: room.winners, setters: [], scores: scoresOf(room) });
+    return givePoints(room, room.winners);
   }
-  for (const p of room.players) if (round.winners.includes(p.id)) p.wins++;
+  const round = room.rounds.find((r) => !r.winners) ?? add({
+    number, winners: null, setters: [], scores: room.players.map((p) => ({ id: p.id, name: p.name, tries: [], time: 0 })),
+  });
+  const { scores, setters } = round;
+  // A chave de quem entrou a meio da ronda, ou uma segunda da mesma pessoa, daria jogos a mais a alguém.
+  if (!room.setterId || !scores.some((s) => s.id === room.setterId) || setters.includes(room.setterId)) return;
+  setters.push(room.setterId);
+  const board = boardAt(room, SHARED);
+  for (const s of scores) {
+    if (s.id === room.setterId) continue;
+    s.tries.push(triesOf(board));
+    s.time = (s.time ?? 0) + (board.time ?? 0);
+  }
+  if (setters.length < scores.length) return;
+  round.winners = roundWinners(scores);
+  givePoints(room, round.winners);
+}
+
+function givePoints(room: Room, winners: string[]): void {
+  for (const p of room.players) {
+    const stats = statsOf(p);
+    const won = winners.includes(p.id);
+    if (won) p.wins++;
+    stats.streak = won ? stats.streak + 1 : 0;
+    stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+  }
+  if (!room.bestOf) return;
+  // Com um empate no topo, joga-se até alguém ficar sozinho à frente.
+  const most = Math.max(...room.players.map((p) => p.wins));
+  const leaders = room.players.filter((p) => p.wins === most);
+  if (most < pointsToWin(room.bestOf) || leaders.length > 1) return;
+  room.champion = leaders[0]!.id;
+  statsOf(leaders[0]!).titles++;
+}
+
+/** Depois de um campeão, ou ao escolher outro campeonato, os pontos recomeçam do zero. */
+function beginSeries(room: Room): void {
+  if (room.champion || (room.bestOf && room.bestOf !== room.seriesOf)) {
+    room.players.forEach((p) => (p.wins = 0));
+    room.rounds = [];
+    room.champion = null;
+  }
+  room.seriesOf = room.bestOf;
+}
+
+/** O relógio de um tabuleiro arranca quando ele chega a quem o joga. Devolve se arrancou agora. */
+export function startClock(room: Room, player: Player, now: number): boolean {
+  if (room.phase !== 'adivinhar' || player.id === room.setterId) return false;
+  const board = boardAt(room, keyOf(room, player.id));
+  // Os tabuleiros gravados por uma versão anterior não têm este campo.
+  if ((board.startedAt ?? null) !== null) return false;
+  board.startedAt = now;
+  return true;
 }
 
 /**
@@ -162,7 +233,7 @@ export function settle(room: Room, now: number): void {
   for (const key of keysOf(room)) {
     if (room.phase !== 'adivinhar' || !room.secret) return;
     const board = boardAt(room, key);
-    if (isFull(board)) continue;
+    if (isOver(board.guesses)) continue;
     const guessers = guessersOf(room, key);
     const { draft, confirms, deadline } = board;
     const complete = isValidCode(draft, room.mode);
@@ -176,14 +247,21 @@ export function settle(room: Room, now: number): void {
     board.guesses.push(guess);
     Object.assign(board, { draft: emptyDraft(), confirms: [], deadline: deadlineFrom(room, now) } satisfies Partial<Board>);
     room.rev++;
-    if (guess.positions === CODE_LENGTH) return finish(room, 'acertaram', guessers);
+    if (!isOver(board.guesses)) continue;
+    board.time = Math.round((now - (board.startedAt ?? now)) / 1000);
+    if (isSolved(board.guesses) && room.game !== 'mesma') return finish(room, 'acertaram', guessers);
   }
   if (room.phase !== 'adivinhar') return;
-  // Numa corrida, quem já esgotou as tentativas não fica preso à espera de um ausente.
+  // Com tabuleiros próprios, quem já acabou não fica preso à espera de um ausente.
+  const patience = room.game === 'mesma' ? GONE_MS : AWAY_MS;
   const isDone = (key: string) =>
-    isFull(boardAt(room, key)) || (room.game === 'corrida' && guessersOf(room, key).every((p) => !isOnline(p, now)));
+    isOver(boardAt(room, key).guesses)
+    || (hasOwnBoards(room.game) && guessersOf(room, key).every((p) => now - p.lastSeen >= patience));
   if (keysOf(room).every(isDone)) {
-    finish(room, 'resistiu', room.players.filter((p) => p.id === room.setterId));
+    const scores = room.game === 'mesma' ? scoresOf(room) : [];
+    const winners = room.game === 'mesma' ? roundWinners(scores) : [room.setterId];
+    const wasSolved = scores.some((s) => s.tries[0] !== null);
+    finish(room, wasSolved ? 'acertaram' : 'resistiu', room.players.filter((p) => winners.includes(p.id)));
     room.rev++;
   }
 }
@@ -201,7 +279,7 @@ export function joinRoom(room: Room, name: string, ids: { id: string; token: str
   } else {
     requireThat(room.players.length < MAX_PLAYERS, 'roomFull');
     room.players.push({ ...ids, name, wins: 0, lastSeen: now });
-    if (room.game === 'corrida' && room.phase === 'adivinhar') boardAt(room, ids.id).deadline = deadlineFrom(room, now);
+    if (hasOwnBoards(room.game) && room.phase === 'adivinhar') boardAt(room, ids.id).deadline = deadlineFrom(room, now);
   }
   room.rev++;
 }
@@ -237,37 +315,34 @@ function leave(room: Room, player: Player): void {
 // ---------- Ações
 
 function setOptions(room: Room, options: Partial<Options> | undefined): void {
-  const { game = room.game, mode = room.mode, turnSeconds = room.turnSeconds } = options ?? {};
+  const { game = room.game, mode = room.mode, turnSeconds = room.turnSeconds, bestOf = room.bestOf } = options ?? {};
   requireThat(mode === 'pares' || mode === 'unicas', 'badRequest');
   requireThat(TURN_SECONDS.includes(turnSeconds), 'badRequest');
-  requireThat(game === room.game || (!isForOne(room) && (game === 'chave' || game === 'corrida')), 'badRequest');
-  Object.assign(room, { game, mode, turnSeconds });
+  requireThat(BEST_OF.includes(bestOf), 'badRequest');
+  requireThat(game === room.game || (!isForOne(room) && ROOM_GAMES.includes(game)), 'badRequest');
+  // Depois da primeira partida o jogo fica fixo, para a classificação não misturar jogos diferentes.
+  requireThat(game === room.game || room.round === 0, 'gameFixed');
+  Object.assign(room, { game, mode, turnSeconds, bestOf });
 }
 
 export function applyAction(room: Room, player: Player, action: Action, now: number): void {
   const isSetter = room.setterId === player.id;
   const isBetweenGames = (room.phase === 'espera' || room.phase === 'fim') && room.game !== 'diario';
   const board = boardAt(room, keyOf(room, player.id));
-  const canGuess = room.phase === 'adivinhar' && !isSetter && !isFull(board);
+  const canGuess = room.phase === 'adivinhar' && !isSetter && !isOver(board.guesses);
   switch (action.type) {
     case 'sync':
       return;
     case 'options':
       requireThat(room.players[0] === player, 'hostOnly');
       requireThat(isBetweenGames, 'betweenGames');
-      if (room.phase === 'fim') {
-        // O tabuleiro que está à vista pertence ao jogo anterior: mudar de jogo volta à sala de espera.
-        const previous = room.game;
-        setOptions(room, action.options);
-        if (room.game !== previous) Object.assign(room, { phase: 'espera', setterId: null, secret: null, boards: {} });
-      } else {
-        setOptions(room, action.options);
-      }
+      setOptions(room, action.options);
       break;
     case 'start':
       // Dois toques quase ao mesmo tempo não podem saltar a vez a ninguém.
       if (!isBetweenGames) return;
       requireThat(isForOne(room) || room.players.length >= 2, 'needPlayers');
+      beginSeries(room);
       if (room.game === 'chave') {
         beginChoosing(room, nextSetter(room));
       } else {
@@ -314,16 +389,20 @@ export function beginDaily(room: Room, day: string, secret: Color[], now: number
 export function viewFor(room: Room, player: Player, now: number): RoomView {
   const seesSecret = room.phase === 'fim' || room.setterId === player.id;
   const board = boardAt(room, keyOf(room, player.id));
-  const isTiming = room.phase === 'adivinhar' && board.deadline !== null && !isFull(board);
+  const isTiming = room.phase === 'adivinhar' && board.deadline !== null && !isOver(board.guesses);
+  const startedAt = board.startedAt ?? null;
+  const isClockOn = room.phase === 'adivinhar' && startedAt !== null;
   return {
     code: room.code, rev: room.rev, game: room.game, day: room.day, you: player.id, hostId: room.players[0]!.id,
-    mode: room.mode, turnSeconds: room.turnSeconds, phase: room.phase, round: room.round,
-    players: room.players.map((p) => ({ id: p.id, name: p.name, wins: p.wins, online: isOnline(p, now) })),
+    mode: room.mode, turnSeconds: room.turnSeconds, bestOf: room.bestOf, champion: room.champion, playedMode: room.playedMode,
+    phase: room.phase, round: room.round,
+    players: room.players.map((p) => ({ id: p.id, name: p.name, wins: p.wins, online: isOnline(p, now), stats: p.stats ?? newStats() })),
     setterId: room.setterId, nextSetterId: nextSetter(room),
     secret: seesSecret ? room.secret : null,
     guesses: board.guesses, draft: board.draft, confirms: board.confirms,
     timeLeft: isTiming ? Math.max(0, board.deadline! - now) : null,
-    rivals: room.game === 'corrida'
+    elapsed: !isClockOn ? null : isOver(board.guesses) ? (board.time ?? 0) * 1000 : now - startedAt,
+    rivals: hasOwnBoards(room.game)
       ? room.players.filter((p) => p !== player).map((p) => ({
           id: p.id,
           clues: boardAt(room, p.id).guesses.map(({ colors, positions, missed }) => ({ colors, positions, missed })),
