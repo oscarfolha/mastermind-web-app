@@ -13,6 +13,9 @@ test('reações chegam ao outro, e o histórico sobrevive à sala e muda de apar
   await rui.getByRole('button', { name: 'Reagir' }).click();
   await rui.getByRole('button', { name: 'Fogo' }).click();
   await expect(page.locator('.bubbles')).toContainText('🔥Rui');
+  // Aparece no topo, sem tapar o jogo.
+  const bottom = (box: { y: number; height: number } | null) => box!.y + box!.height;
+  expect(bottom(await page.locator('.bubbles p').boundingBox())).toBeLessThanOrEqual((await page.locator('.board').boundingBox())!.y);
   await page.getByRole('button', { name: 'Reagir' }).click();
   await shot(page, '22-reacoes');
   await page.getByRole('button', { name: 'Palmas' }).click();

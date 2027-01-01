@@ -65,7 +65,7 @@ Na **Corrida** e em **Mesma chave** vês, por cima do teu tabuleiro, em que tent
 
 ## Reações
 
-Numa sala, toca na cara ao lado dos separadores e escolhe uma: 😂 😱 🔥 👏 🤔 😭. Aparece a todos durante uns segundos, com o teu nome. Podes enviar uma por segundo, também quando não é a tua vez.
+Numa sala, toca na cara ao lado dos separadores e escolhe uma: 😂 😱 🔥 👏 🤔 😭. Aparece a todos no topo do ecrã durante uns segundos, com o teu nome, sem tapar o jogo. Podes enviar uma por segundo, também quando não é a tua vez.
 
 <img src="images/22-reacoes.png" width="240" alt="Reações">
 
@@ -82,13 +82,17 @@ Carrega em **Notas**, ao lado do número da tentativa, para pensares antes de jo
 
 - Há uma coluna por baixo de cada buraco. Arrasta para lá as cores que podem estar nesse sítio.
 - Arrasta para **Fora** as cores que já excluíste. Ficam riscadas em baixo, mas ainda as podes usar.
-- Arrasta de uma coluna para um buraco para pôr a cor na jogada. A nota continua lá.
+- **Dentro:** arrasta para aqui as cores que sabes que estão na chave, mas não sabes onde.
+- **Posição certa:** quatro buracos pequenos, um por posição. Arrasta para lá a cor quando também sabes onde está. Se estava em **Dentro**, muda de sítio.
+- Arrasta de uma nota para um buraco para pôr a cor na jogada. A nota continua lá.
 - Toca numa nota para a apagar. **Limpar** apaga todas.
-- Sem arrastar: toca no número de uma coluna e depois nas cores. Toca outra vez no número para voltares à jogada.
+- Sem arrastar: toca no número de uma coluna, num buraco pequeno, em **Dentro** ou em **Fora**, e depois nas cores. Toca outra vez no mesmo sítio para voltares à jogada. Num buraco pequeno não é preciso, porque só leva uma cor.
 
-Com as notas abertas, o tabuleiro encolhe no telemóvel. Desliza-o para ver as jogadas antigas.
+As certezas (**Posição certa** e **Dentro**) ficam à vista mesmo depois de fechares as notas.
 
-<img src="images/16-notas.png" width="240" alt="Notas">
+Com notas à vista, o tabuleiro encolhe no telemóvel. Desliza-o para ver as jogadas antigas.
+
+<img src="images/16-notas.png" width="240" alt="Notas"> <img src="images/24-certezas.png" width="240" alt="Certezas com as notas fechadas">
 
 ## Fim do jogo e classificação
 
