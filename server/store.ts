@@ -5,7 +5,7 @@ export const TTL_SECONDS = 24 * 60 * 60;
 export interface Store {
   get(key: string): Promise<string | null>;
   /** Grava (ou apaga, com null) só se o valor guardado ainda for `expected` (null = ainda não existe). */
-  replace(key: string, expected: string | null, value: string | null): Promise<boolean>;
+  replace(key: string, expected: string | null, value: string | null, ttlSeconds?: number): Promise<boolean>;
 }
 
 export function memoryStore(): Store {
@@ -49,8 +49,8 @@ export function redisStore(url: string, token: string, fetcher: typeof fetch = f
   };
   return {
     get: async (key) => ((await command('GET', key)) as string | null) ?? null,
-    replace: async (key, expected, value) =>
-      (await command('EVAL', REPLACE_SCRIPT, '1', key, expected ?? '', value ?? '', String(TTL_SECONDS))) === 1,
+    replace: async (key, expected, value, ttlSeconds = TTL_SECONDS) =>
+      (await command('EVAL', REPLACE_SCRIPT, '1', key, expected ?? '', value ?? '', String(ttlSeconds))) === 1,
   };
 }
 

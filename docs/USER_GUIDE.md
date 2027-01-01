@@ -10,6 +10,15 @@ Dá para misturar telemóveis e computadores na mesma sala, até 8 jogadores.
 
 <img src="images/01-entrada.png" width="240" alt="Ecrã de entrada"> <img src="images/02-sala.png" width="240" alt="Sala com dois jogadores">
 
+### Instalar no telemóvel
+
+Fica com um ícone no ecrã inicial e abre em ecrã inteiro. Precisa de internet para jogar.
+
+- **Android:** carrega em **Instalar no telemóvel**, no ecrã de entrada. Se o botão não aparecer, usa o menu do Chrome.
+- **iPhone:** no Safari, toca em **Partilhar** e depois em **Adicionar ao ecrã principal**.
+
+No iPhone, a app instalada não partilha os dados com o Safari. Para teres lá o mesmo histórico, usa o teu [código pessoal](#o-teu-código-pessoal).
+
 ## Regras da sala
 
 Quem criou a sala escolhe:
@@ -53,6 +62,12 @@ Na **Corrida** e em **Mesma chave** vês, por cima do teu tabuleiro, em que tent
 - Uma cor apagada já foi usada o número máximo de vezes.
 
 <img src="images/03-escolher-chave.png" width="240" alt="Escolher a chave"> <img src="images/04-adivinhar.png" width="240" alt="Adivinhar">
+
+## Reações
+
+Numa sala, toca na cara ao lado dos separadores e escolhe uma: 😂 😱 🔥 👏 🤔 😭. Aparece a todos durante uns segundos, com o teu nome. Podes enviar uma por segundo, também quando não é a tua vez.
+
+<img src="images/22-reacoes.png" width="240" alt="Reações">
 
 ## Ler as pistas
 
@@ -113,7 +128,7 @@ No fim de qualquer jogo, abre **Rever o jogo**. Vês quantas chaves ainda eram p
 
 <img src="images/19-rever.png" width="240" alt="Rever o jogo">
 
-Quando todos saem, a sala é apagada com a classificação. O mesmo acontece após 24 horas sem ninguém.
+Quando todos saem, a sala é apagada com a classificação. O resultado entre cada par de jogadores fica em [O meu histórico](#o-meu-histórico). O mesmo acontece após 24 horas sem ninguém.
 
 ## Desafio do dia
 
@@ -122,6 +137,27 @@ Uma chave por dia, igual para toda a gente, com a regra **Até 2 iguais**. Muda 
 No fim, **Partilhar resultado** envia as tuas pistas sem mostrar as cores, para não estragar o jogo aos outros.
 
 <img src="images/11-desafio.png" width="240" alt="Desafio do dia">
+
+Cada dia seguido em que descobres a chave aumenta a tua **série**, que aparece no fim e no ecrã de entrada. Falhar, ou passar um dia sem jogar, recomeça-a.
+
+## O meu histórico
+
+Abre-se no ecrã de entrada. Guarda, mesmo depois de as salas serem apagadas:
+
+- **Desafio do dia:** a série atual, a melhor, e um calendário. Verde com um número é em quantas tentativas descobriste; um traço é um dia em que não descobriste.
+- **Contra quem jogaste:** rondas ganhas e perdidas contra cada pessoa, empates e campeonatos. Com mais de dois jogadores, conta quem ficou à frente entre cada dois. Na **Corrida**, só há resultado entre quem ganhou e cada um dos outros.
+
+A dois, o separador **Classificação** mostra também o resultado **Desde sempre**.
+
+<img src="images/23-historico.png" width="240" alt="O meu histórico">
+
+### O teu código pessoal
+
+Não há contas nem emails. Cada browser recebe um código de 12 letras e números, e é com ele que o histórico fica guardado. Para teres o mesmo histórico noutro aparelho, abre **Mostrar código** e escreve-o no outro, em **Já tens um código?**.
+
+Não o partilhes: quem o tiver vê e pode apagar o teu histórico. Se limpares os dados do browser sem o teres guardado, não há maneira de o recuperar.
+
+**Apagar o meu histórico** apaga tudo. Os outros continuam a ver os resultados deles contra ti. Um ano sem jogar também o apaga.
 
 ## Jogar sozinho
 

@@ -1,11 +1,13 @@
 import { createContext, useContext } from 'react';
 import type { Color, Mode } from '../shared/game.js';
-import type { ErrorCode, RoomGame } from '../shared/protocol.js';
+import type { ErrorCode, Reaction, RoomGame } from '../shared/protocol.js';
 
 export const LANGS = { pt: 'Português', en: 'English', es: 'Español', fr: 'Français' } as const;
 export type Lang = keyof typeof LANGS;
 
 export interface Messages {
+  /** Para datas. */
+  locale: string;
   language: string;
   theme: { light: string; dark: string };
   tagline: string;
@@ -114,6 +116,37 @@ export interface Messages {
   colorsRight: (n: number) => string;
   positionsRight: (n: number) => string;
   colors: Record<Color, string>;
+  history: string;
+  loadingHistory: string;
+  offlineHistory: string;
+  days: (n: number) => string;
+  bestStreak: (days: string) => string;
+  streakNow: (days: string) => string;
+  previousMonth: string;
+  nextMonth: string;
+  /** undefined: não jogou. null: não descobriu. */
+  dayResult: (tries: number | null | undefined) => string;
+  versus: string;
+  noRivals: string;
+  youLead: string;
+  theyLead: string;
+  even: string;
+  ties: (n: number) => string;
+  lifetime: (you: string, score: string, other: string) => string;
+  yourKey: string;
+  keyHelp: string;
+  showKey: string;
+  otherKey: string;
+  useKey: string;
+  unknownKey: string;
+  keyDone: string;
+  replaceKeyConfirm: string;
+  forget: string;
+  forgetConfirm: string;
+  react: string;
+  reactions: Record<Reaction, string>;
+  install: string;
+  installApple: string;
   errors: Record<ErrorCode, string>;
   rules: {
     intro: string;
@@ -135,6 +168,7 @@ export interface Messages {
 }
 
 const pt: Messages = {
+  locale: 'pt-PT',
   language: 'Língua',
   theme: { light: 'Mudar para modo claro', dark: 'Mudar para modo escuro' },
   tagline: 'Um esconde quatro cores. O outro tem doze tentativas.',
@@ -249,6 +283,36 @@ const pt: Messages = {
     branco: 'Branco', cinzento: 'Cinzento', laranja: 'Laranja', rosa: 'Rosa',
     vermelho: 'Vermelho', azul: 'Azul', verde: 'Verde', amarelo: 'Amarelo',
   },
+  history: 'O meu histórico',
+  loadingHistory: 'A abrir o histórico…',
+  offlineHistory: 'Sem ligação. Tenta outra vez daqui a pouco.',
+  days: (n) => (n === 1 ? '1 dia' : `${n} dias`),
+  bestStreak: (d) => `Melhor série: ${d}`,
+  streakNow: (d) => `Série: ${d}`,
+  previousMonth: 'Mês anterior',
+  nextMonth: 'Mês seguinte',
+  dayResult: (n) => (n === undefined ? 'não jogaste' : n === null ? 'não descobriste' : `descobriste em ${n}`),
+  versus: 'Contra quem jogaste',
+  noRivals: 'Ainda nada. Cada ronda que jogares numa sala fica aqui, mesmo depois de a sala ser apagada.',
+  youLead: 'estás a ganhar',
+  theyLead: 'estás a perder',
+  even: 'empatados',
+  ties: (n) => (n === 1 ? '1 empate' : `${n} empates`),
+  lifetime: (you, s, other) => `Desde sempre: ${you} ${s} ${other}`,
+  yourKey: 'O teu código pessoal',
+  keyHelp: 'O histórico fica guardado com este código, sem conta nem email. Usa-o para teres o mesmo histórico noutro telemóvel. Não o partilhes: quem o tiver vê e pode apagar o teu histórico.',
+  showKey: 'Mostrar código',
+  otherKey: 'Já tens um código?',
+  useKey: 'Usar este código',
+  unknownKey: 'Não há nenhum histórico com esse código. Confirma as letras.',
+  keyDone: 'Feito. Este aparelho já usa esse histórico.',
+  replaceKeyConfirm: 'Trocar de histórico? O deste aparelho só volta com o código dele.',
+  forget: 'Apagar o meu histórico',
+  forgetConfirm: 'Apagar o teu histórico para sempre?',
+  react: 'Reagir',
+  reactions: { riso: 'Riso', susto: 'Susto', fogo: 'Fogo', palmas: 'Palmas', pensar: 'A pensar', choro: 'Choro' },
+  install: 'Instalar no telemóvel',
+  installApple: 'No Safari, toca em Partilhar e depois em Adicionar ao ecrã principal.',
   errors: {
     nameRequired: 'Escreve o teu nome.',
     nameTooLong: 'O nome pode ter até 16 letras.',
@@ -264,6 +328,7 @@ const pt: Messages = {
     notYourTurn: 'Agora não é a tua vez.',
     breaksRules: 'Essas cores não respeitam as regras da sala.',
     draftChanged: 'A jogada mudou. Vê outra vez antes de confirmar.',
+    badKey: 'Esse código não está completo. São 12 letras e números.',
     badRequest: 'Pedido inválido.',
     busy: 'A sala está ocupada. Tenta outra vez.',
     noDatabase: 'Falta ligar a base de dados Redis a este projeto na Vercel.',
@@ -292,6 +357,8 @@ const pt: Messages = {
       { title: 'Estatísticas', text: 'No separador Classificação vês, para cada jogador, as chaves descobertas, a média de tentativas, o melhor jogo, a maior série de rondas ganhas e os campeonatos.' },
       { title: 'Tempo por jogada', text: 'Quem criou a sala pode dar 30 segundos, 1 ou 2 minutos a cada jogada. Quando o tempo acaba, as quatro cores seguem como estão; se faltar alguma, perdes a tentativa.' },
       { title: 'Notas', text: 'Carrega em Notas, ao lado da tentativa, para pensar antes de jogar. Arrasta as cores para a coluna de cada buraco, ou para Fora se já as excluíste. Dali podes arrastá-las para a jogada. Só tu vês as tuas notas.' },
+      { title: 'Reações', text: 'Numa sala, toca na cara ao lado dos separadores para enviar uma reação. Aparece a todos durante uns segundos, com o teu nome.' },
+      { title: 'O meu histórico', text: 'Guarda os resultados contra cada pessoa, em todas as salas, e os dias seguidos em que descobriste o desafio. Fica ligado a um código pessoal, que podes usar noutro telemóvel.' },
     ],
     winTitle: 'Quem ganha',
     winText: 'Em Um esconde e em Mesma chave, cada ronda vale 1 ponto para quem gastar menos tentativas. Com as mesmas, ganha quem demorou menos tempo; se até o tempo for igual, cada um desses ganha 1 ponto, mas se empatarem todos ninguém pontua. O teu tempo só conta a partir do momento em que vês o tabuleiro. Não descobrir é pior do que descobrir à 12.ª. Na Corrida, o ponto é do primeiro a acertar. A classificação dura enquanto a sala existir.',
@@ -306,6 +373,7 @@ const pt: Messages = {
 };
 
 const en: Messages = {
+  locale: 'en-GB',
   language: 'Language',
   theme: { light: 'Switch to light mode', dark: 'Switch to dark mode' },
   tagline: 'One hides four colours. The other has twelve tries.',
@@ -420,6 +488,36 @@ const en: Messages = {
     branco: 'White', cinzento: 'Grey', laranja: 'Orange', rosa: 'Pink',
     vermelho: 'Red', azul: 'Blue', verde: 'Green', amarelo: 'Yellow',
   },
+  history: 'My history',
+  loadingHistory: 'Opening your history…',
+  offlineHistory: 'No connection. Try again in a moment.',
+  days: (n) => (n === 1 ? '1 day' : `${n} days`),
+  bestStreak: (d) => `Best streak: ${d}`,
+  streakNow: (d) => `Streak: ${d}`,
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  dayResult: (n) => (n === undefined ? 'not played' : n === null ? 'not cracked' : `cracked in ${n}`),
+  versus: 'Who you have played',
+  noRivals: 'Nothing yet. Every round you play in a room is kept here, even after the room is deleted.',
+  youLead: 'you are ahead',
+  theyLead: 'you are behind',
+  even: 'level',
+  ties: (n) => (n === 1 ? '1 tie' : `${n} ties`),
+  lifetime: (you, s, other) => `All time: ${you} ${s} ${other}`,
+  yourKey: 'Your personal code',
+  keyHelp: 'Your history is kept with this code, with no account or email. Use it to have the same history on another phone. Do not share it: anyone who has it can see and delete your history.',
+  showKey: 'Show code',
+  otherKey: 'Already have a code?',
+  useKey: 'Use this code',
+  unknownKey: 'There is no history with that code. Check the letters.',
+  keyDone: 'Done. This device now uses that history.',
+  replaceKeyConfirm: 'Switch history? You will need this device’s own code to get its history back.',
+  forget: 'Delete my history',
+  forgetConfirm: 'Delete your history for good?',
+  react: 'React',
+  reactions: { riso: 'Laughing', susto: 'Shocked', fogo: 'Fire', palmas: 'Clapping', pensar: 'Thinking', choro: 'Crying' },
+  install: 'Install on your phone',
+  installApple: 'In Safari, tap Share and then Add to Home Screen.',
   errors: {
     nameRequired: 'Enter your name.',
     nameTooLong: 'Names can have up to 16 letters.',
@@ -435,6 +533,7 @@ const en: Messages = {
     notYourTurn: 'It is not your turn right now.',
     breaksRules: 'Those colours break the room rules.',
     draftChanged: 'The guess changed. Check it again before agreeing.',
+    badKey: 'That code is not complete. It has 12 letters and numbers.',
     badRequest: 'Invalid request.',
     busy: 'The room is busy. Try again.',
     noDatabase: 'This project still needs a Redis database connected on Vercel.',
@@ -463,6 +562,8 @@ const en: Messages = {
       { title: 'Statistics', text: 'The Standings tab shows each player’s codes cracked, average tries, best game, longest run of rounds won and championships.' },
       { title: 'Time per try', text: 'The room creator can allow 30 seconds, 1 or 2 minutes per try. When time runs out, four placed colours are played as they are; if any is missing, you lose the try.' },
       { title: 'Notes', text: 'Press Notes, next to the try number, to think before you play. Drag colours to the column for each hole, or to Ruled out. From there you can drag them into your guess. Only you can see your notes.' },
+      { title: 'Reactions', text: 'In a room, tap the face next to the tabs to send a reaction. Everyone sees it for a few seconds, with your name.' },
+      { title: 'My history', text: 'Keeps your results against each person, across all rooms, and how many days in a row you cracked the daily challenge. It is tied to a personal code you can use on another phone.' },
     ],
     winTitle: 'Who wins',
     winText: 'In One hides and Same code, each round is worth 1 point for whoever uses the fewest tries. With the same tries, the fastest wins; if even the time is equal, each of them gets 1 point, but if everyone is tied nobody scores. Your time only starts when you see the board. Not cracking it is worse than cracking it on try 12. In a Race, the point goes to the first to crack it. The standings last as long as the room.',
@@ -477,6 +578,7 @@ const en: Messages = {
 };
 
 const es: Messages = {
+  locale: 'es-ES',
   language: 'Idioma',
   theme: { light: 'Cambiar a modo claro', dark: 'Cambiar a modo oscuro' },
   tagline: 'Uno esconde cuatro colores. El otro tiene doce intentos.',
@@ -591,6 +693,36 @@ const es: Messages = {
     branco: 'Blanco', cinzento: 'Gris', laranja: 'Naranja', rosa: 'Rosa',
     vermelho: 'Rojo', azul: 'Azul', verde: 'Verde', amarelo: 'Amarillo',
   },
+  history: 'Mi historial',
+  loadingHistory: 'Abriendo el historial…',
+  offlineHistory: 'Sin conexión. Inténtalo de nuevo en un momento.',
+  days: (n) => (n === 1 ? '1 día' : `${n} días`),
+  bestStreak: (d) => `Mejor racha: ${d}`,
+  streakNow: (d) => `Racha: ${d}`,
+  previousMonth: 'Mes anterior',
+  nextMonth: 'Mes siguiente',
+  dayResult: (n) => (n === undefined ? 'no jugaste' : n === null ? 'no la descubriste' : `descubierta en ${n}`),
+  versus: 'Contra quién has jugado',
+  noRivals: 'Todavía nada. Cada ronda que juegues en una sala queda aquí, aunque la sala se borre.',
+  youLead: 'vas ganando',
+  theyLead: 'vas perdiendo',
+  even: 'empatados',
+  ties: (n) => (n === 1 ? '1 empate' : `${n} empates`),
+  lifetime: (you, s, other) => `Desde siempre: ${you} ${s} ${other}`,
+  yourKey: 'Tu código personal',
+  keyHelp: 'El historial se guarda con este código, sin cuenta ni correo. Úsalo para tener el mismo historial en otro móvil. No lo compartas: quien lo tenga puede ver y borrar tu historial.',
+  showKey: 'Mostrar código',
+  otherKey: '¿Ya tienes un código?',
+  useKey: 'Usar este código',
+  unknownKey: 'No hay ningún historial con ese código. Revisa las letras.',
+  keyDone: 'Listo. Este dispositivo ya usa ese historial.',
+  replaceKeyConfirm: '¿Cambiar de historial? El de este dispositivo solo vuelve con su propio código.',
+  forget: 'Borrar mi historial',
+  forgetConfirm: '¿Borrar tu historial para siempre?',
+  react: 'Reaccionar',
+  reactions: { riso: 'Risa', susto: 'Susto', fogo: 'Fuego', palmas: 'Aplausos', pensar: 'Pensando', choro: 'Llanto' },
+  install: 'Instalar en el móvil',
+  installApple: 'En Safari, toca Compartir y luego Añadir a pantalla de inicio.',
   errors: {
     nameRequired: 'Escribe tu nombre.',
     nameTooLong: 'El nombre puede tener hasta 16 letras.',
@@ -606,6 +738,7 @@ const es: Messages = {
     notYourTurn: 'Ahora no es tu turno.',
     breaksRules: 'Esos colores no respetan las reglas de la sala.',
     draftChanged: 'La jugada ha cambiado. Mírala otra vez antes de confirmar.',
+    badKey: 'Ese código no está completo. Son 12 letras y números.',
     badRequest: 'Solicitud no válida.',
     busy: 'La sala está ocupada. Inténtalo de nuevo.',
     noDatabase: 'Falta conectar la base de datos Redis a este proyecto en Vercel.',
@@ -634,6 +767,8 @@ const es: Messages = {
       { title: 'Estadísticas', text: 'En la pestaña Clasificación ves, para cada jugador, las claves descubiertas, la media de intentos, la mejor partida, la mayor racha de rondas ganadas y los campeonatos.' },
       { title: 'Tiempo por jugada', text: 'Quien creó la sala puede dar 30 segundos, 1 o 2 minutos a cada jugada. Cuando se acaba el tiempo, los cuatro colores se juegan como están; si falta alguno, pierdes el intento.' },
       { title: 'Notas', text: 'Pulsa Notas, junto al intento, para pensar antes de jugar. Arrastra los colores a la columna de cada hueco, o a Fuera si ya los has descartado. Desde ahí puedes arrastrarlos a la jugada. Solo tú ves tus notas.' },
+      { title: 'Reacciones', text: 'En una sala, toca la cara junto a las pestañas para enviar una reacción. Todos la ven unos segundos, con tu nombre.' },
+      { title: 'Mi historial', text: 'Guarda los resultados contra cada persona, en todas las salas, y los días seguidos en que descubriste el reto. Va unido a un código personal que puedes usar en otro móvil.' },
     ],
     winTitle: 'Quién gana',
     winText: 'En Uno esconde y en Misma clave, cada ronda da 1 punto a quien use menos intentos. Con los mismos, gana quien tardó menos; si hasta el tiempo es igual, cada uno de ellos gana 1 punto, pero si empatan todos nadie puntúa. Tu tiempo solo cuenta desde que ves el tablero. No descubrirla es peor que descubrirla en el intento 12. En la Carrera, el punto es de quien acierta primero. La clasificación dura mientras exista la sala.',
@@ -648,6 +783,7 @@ const es: Messages = {
 };
 
 const fr: Messages = {
+  locale: 'fr-FR',
   language: 'Langue',
   theme: { light: 'Passer en mode clair', dark: 'Passer en mode sombre' },
   tagline: 'L’un cache quatre couleurs. L’autre a douze essais.',
@@ -762,6 +898,36 @@ const fr: Messages = {
     branco: 'Blanc', cinzento: 'Gris', laranja: 'Orange', rosa: 'Rose',
     vermelho: 'Rouge', azul: 'Bleu', verde: 'Vert', amarelo: 'Jaune',
   },
+  history: 'Mon historique',
+  loadingHistory: 'Ouverture de l’historique…',
+  offlineHistory: 'Pas de connexion. Réessaie dans un instant.',
+  days: (n) => (n <= 1 ? `${n} jour` : `${n} jours`),
+  bestStreak: (d) => `Meilleure série : ${d}`,
+  streakNow: (d) => `Série : ${d}`,
+  previousMonth: 'Mois précédent',
+  nextMonth: 'Mois suivant',
+  dayResult: (n) => (n === undefined ? 'pas joué' : n === null ? 'pas trouvé' : `trouvé en ${n}`),
+  versus: 'Contre qui tu as joué',
+  noRivals: 'Rien pour l’instant. Chaque manche jouée dans un salon reste ici, même une fois le salon supprimé.',
+  youLead: 'tu mènes',
+  theyLead: 'tu es derrière',
+  even: 'à égalité',
+  ties: (n) => (n === 1 ? '1 égalité' : `${n} égalités`),
+  lifetime: (you, s, other) => `Depuis toujours : ${you} ${s} ${other}`,
+  yourKey: 'Ton code personnel',
+  keyHelp: 'L’historique est gardé avec ce code, sans compte ni e-mail. Utilise-le pour retrouver le même historique sur un autre téléphone. Ne le partage pas : qui l’a peut voir et supprimer ton historique.',
+  showKey: 'Afficher le code',
+  otherKey: 'Tu as déjà un code ?',
+  useKey: 'Utiliser ce code',
+  unknownKey: 'Aucun historique avec ce code. Vérifie les lettres.',
+  keyDone: 'C’est fait. Cet appareil utilise maintenant cet historique.',
+  replaceKeyConfirm: 'Changer d’historique ? Celui de cet appareil ne revient qu’avec son propre code.',
+  forget: 'Supprimer mon historique',
+  forgetConfirm: 'Supprimer ton historique pour toujours ?',
+  react: 'Réagir',
+  reactions: { riso: 'Rire', susto: 'Choc', fogo: 'Feu', palmas: 'Applaudissements', pensar: 'Réflexion', choro: 'Larmes' },
+  install: 'Installer sur le téléphone',
+  installApple: 'Dans Safari, touche Partager puis Sur l’écran d’accueil.',
   errors: {
     nameRequired: 'Écris ton nom.',
     nameTooLong: 'Le nom peut avoir 16 lettres au maximum.',
@@ -777,6 +943,7 @@ const fr: Messages = {
     notYourTurn: 'Ce n’est pas ton tour.',
     breaksRules: 'Ces couleurs ne respectent pas les règles du salon.',
     draftChanged: 'La proposition a changé. Regarde-la avant de confirmer.',
+    badKey: 'Ce code est incomplet. Il a 12 lettres et chiffres.',
     badRequest: 'Requête invalide.',
     busy: 'Le salon est occupé. Réessaie.',
     noDatabase: 'Il reste à connecter la base de données Redis à ce projet sur Vercel.',
@@ -805,6 +972,8 @@ const fr: Messages = {
       { title: 'Statistiques', text: 'L’onglet Classement montre, pour chaque joueur, les codes trouvés, la moyenne d’essais, la meilleure partie, la plus longue série de manches gagnées et les championnats.' },
       { title: 'Temps par essai', text: 'La personne qui a créé le salon peut donner 30 secondes, 1 ou 2 minutes par essai. Quand le temps est écoulé, les quatre couleurs sont jouées telles quelles ; s’il en manque une, tu perds l’essai.' },
       { title: 'Notes', text: 'Appuie sur Notes, à côté de l’essai, pour réfléchir avant de jouer. Glisse les couleurs dans la colonne de chaque trou, ou dans Exclues. De là, tu peux les glisser dans ta proposition. Toi seul·e vois tes notes.' },
+      { title: 'Réactions', text: 'Dans un salon, touche le visage à côté des onglets pour envoyer une réaction. Tout le monde la voit quelques secondes, avec ton nom.' },
+      { title: 'Mon historique', text: 'Garde tes résultats contre chaque personne, dans tous les salons, et le nombre de jours de suite où tu as trouvé le défi. Il est lié à un code personnel que tu peux utiliser sur un autre téléphone.' },
     ],
     winTitle: 'Qui gagne',
     winText: 'Dans L’un cache et Même code, chaque manche donne 1 point à qui utilise le moins d’essais. À essais égaux, le plus rapide gagne ; si même le temps est égal, chacun gagne 1 point, mais si tout le monde est à égalité personne ne marque. Ton temps ne compte qu’à partir du moment où tu vois le plateau. Ne pas trouver est pire que trouver au 12e essai. Dans la Course, le point va à la première personne qui trouve. Le classement dure aussi longtemps que le salon.',

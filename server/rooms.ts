@@ -5,8 +5,8 @@ import {
   type Color, type Draft, type Guess, type Mode,
 } from '../shared/game.js';
 import {
-  BEST_OF, ROOM_GAMES, TURN_SECONDS, hasOwnBoards, pointsToWin,
-  type Action, type BestOf, type ErrorCode, type Game, type Options, type Phase, type Result, type RoomView, type RoundView,
+  BEST_OF, REACTIONS, REACTION_PAUSE_MS, ROOM_GAMES, TURN_SECONDS, hasOwnBoards, pointsToWin,
+  type Action, type BestOf, type ErrorCode, type Game, type Options, type Phase, type ReactionView, type Result, type RoomView, type RoundView,
   type Stats, type TurnSeconds,
 } from '../shared/protocol.js';
 import { roundWinners } from '../shared/rounds.js';
@@ -17,6 +17,8 @@ export const MAX_NAME = 16;
 export const AWAY_MS = 30_000;
 /** Em "mesma" joga-se sem pressa: só se deixa de esperar por alguém ao fim deste tempo. */
 export const GONE_MS = 2 * 60_000;
+/** Uma reação mais antiga do que isto já não aparece a quem chega. */
+const REACTION_MS = 10_000;
 /** Folga para uma jogada enviada no último segundo ainda chegar a tempo. */
 export const GRACE_MS = 1000;
 
@@ -28,6 +30,8 @@ export interface Player {
   lastSeen: number;
   /** Falta a quem entrou com uma versão anterior. */
   stats?: Stats;
+  /** Onde fica o histórico desta pessoa. */
+  profile?: string;
 }
 
 export interface Round extends RoundView {
@@ -74,6 +78,7 @@ export interface Room {
   /** Quem ganhou este jogo. Os pontos dependem da ronda. */
   winners: string[];
   rounds: Round[];
+  reactions: (ReactionView & { at: number })[];
 }
 
 export class GameError extends Error {
@@ -98,7 +103,7 @@ export function cleanName(value: unknown): string {
 export const createRoom = (code: string, game: Game = 'chave'): Room => ({
   code, rev: 1, game, day: null, mode: 'pares', turnSeconds: 0, bestOf: 0, seriesOf: 0, champion: null,
   playedMode: 'pares', phase: 'espera', round: 0, players: [],
-  setterId: null, lastSetterId: null, secret: null, boards: {}, result: null, winners: [], rounds: [],
+  setterId: null, lastSetterId: null, secret: null, boards: {}, result: null, winners: [], rounds: [], reactions: [],
 });
 
 const isForOne = (room: Room) => room.game === 'solo' || room.game === 'diario';
@@ -269,12 +274,13 @@ export function settle(room: Room, now: number): void {
 // ---------- Entrar e sair
 
 /** Entra na sala, ou recupera o lugar de quem tem o mesmo nome e está ausente. */
-export function joinRoom(room: Room, name: string, ids: { id: string; token: string }, now: number): void {
+export function joinRoom(room: Room, name: string, ids: { id: string; token: string; profile?: string }, now: number): void {
   const existing = room.players.find((p) => p.name.toLowerCase() === name.toLowerCase());
   if (isForOne(room)) requireThat(room.players.length === 0, 'roomFull');
   if (existing) {
     requireThat(!isOnline(existing, now), 'nameTaken');
     existing.token = ids.token;
+    existing.profile = ids.profile ?? existing.profile;
     existing.lastSeen = now;
   } else {
     requireThat(room.players.length < MAX_PLAYERS, 'roomFull');
@@ -369,6 +375,14 @@ export function applyAction(room: Room, player: Player, action: Action, now: num
       requireThat(sameDraft(board.draft, action.code), 'draftChanged');
       if (!board.confirms.includes(player.id)) board.confirms.push(player.id);
       break;
+    case 'react': {
+      requireThat(typeof action.reaction === 'string' && Object.hasOwn(REACTIONS, action.reaction), 'badRequest');
+      const recent = room.reactions.filter((r) => now - r.at < REACTION_MS);
+      if (recent.some((r) => r.playerId === player.id && now - r.at < REACTION_PAUSE_MS)) return;
+      const n = (room.reactions.at(-1)?.n ?? 0) + 1;
+      room.reactions = [...recent, { n, playerId: player.id, reaction: action.reaction, at: now }];
+      break;
+    }
     case 'leave':
       leave(room, player);
       break;
@@ -396,7 +410,7 @@ export function viewFor(room: Room, player: Player, now: number): RoomView {
     code: room.code, rev: room.rev, game: room.game, day: room.day, you: player.id, hostId: room.players[0]!.id,
     mode: room.mode, turnSeconds: room.turnSeconds, bestOf: room.bestOf, champion: room.champion, playedMode: room.playedMode,
     phase: room.phase, round: room.round,
-    players: room.players.map((p) => ({ id: p.id, name: p.name, wins: p.wins, online: isOnline(p, now), stats: p.stats ?? newStats() })),
+    players: room.players.map((p) => ({ id: p.id, name: p.name, wins: p.wins, online: isOnline(p, now), profile: p.profile ?? null, stats: p.stats ?? newStats() })),
     setterId: room.setterId, nextSetterId: nextSetter(room),
     secret: seesSecret ? room.secret : null,
     guesses: board.guesses, draft: board.draft, confirms: board.confirms,
@@ -410,5 +424,6 @@ export function viewFor(room: Room, player: Player, now: number): RoomView {
       : [],
     result: room.result, winners: room.winners,
     rounds: room.rounds.map(({ number, scores, winners }) => ({ number, scores, winners })),
+    reactions: room.reactions.filter((r) => now - r.at < REACTION_MS).map(({ n, playerId, reaction }) => ({ n, playerId, reaction })),
   };
 }

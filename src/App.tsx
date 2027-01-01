@@ -4,6 +4,7 @@ import { dayOf } from '../shared/daily.js';
 import { isMuted, setMuted } from './effects.js';
 import { Home } from './Home.js';
 import { I18nContext, LANGS, MESSAGES, detectLang, isLang, type Lang } from './i18n.js';
+import { Profile } from './Profile.js';
 import { Room } from './Room.js';
 import { Rules } from './Rules.js';
 import { load, save } from './storage.js';
@@ -33,7 +34,7 @@ const subscribeHash = (notify: () => void) => {
 };
 
 /** Tira o # do endereço e avisa a app, porque o replaceState sozinho não dispara hashchange. */
-const closeRules = () => {
+const closePage = () => {
   history.replaceState(null, '', location.pathname + location.search);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
 };
@@ -47,7 +48,8 @@ export function App() {
   const [quiet, setQuiet] = useState(isMuted);
   const [session, setSession] = useState(savedSession);
   const [error, setError] = useState<ErrorCode | null>(null);
-  const showRules = useSyncExternalStore(subscribeHash, () => location.hash === '#regras');
+  const page = useSyncExternalStore(subscribeHash, () => location.hash);
+  const isPage = page === '#regras' || page === '#perfil';
   const t = MESSAGES[lang];
 
   useEffect(() => {
@@ -126,12 +128,13 @@ export function App() {
           </svg>
         </button>
       </header>
-      {showRules && <Rules onBack={closeRules} />}
-      {/* Fica montado por baixo das regras, para não perder a chave a meio. */}
-      <div className="stage" hidden={showRules}>
+      {page === '#regras' && <Rules onBack={closePage} />}
+      {page === '#perfil' && <Profile onBack={closePage} />}
+      {/* Fica montado por baixo das outras páginas, para não perder a chave a meio. */}
+      <div className="stage" hidden={isPage}>
         {session
           ? <Room key={session.token} session={session} onGone={exit} />
-          : <Home key={error} initialCode={codeInUrl()} initialError={error} onEnter={enter} savedDaily={savedDaily} onDaily={saveDaily} />}
+          : !isPage && <Home key={error} initialCode={codeInUrl()} initialError={error} onEnter={enter} savedDaily={savedDaily} onDaily={saveDaily} />}
       </div>
     </I18nContext>
   );

@@ -6,6 +6,7 @@ import type { Action, ApiError, ApiOk, Game } from '../shared/protocol.js';
 import {
   GameError, applyAction, beginDaily, cleanName, createRoom, joinRoom, settle, startClock, viewFor, type Player, type Room,
 } from './rooms.js';
+import { forgetProfile, historyOf, optionalProfile, readProfile, saveHistory, snapshot } from './profiles.js';
 import type { Store } from './store.js';
 
 /** A presença só se regrava de vez em quando, para poupar o plano gratuito do Redis. */
@@ -46,24 +47,25 @@ async function dailySecret(store: Store, day: string): Promise<Color[]> {
   return JSON.parse(secret) as Color[];
 }
 
-async function create(store: Store, name: string, now: number, game: Game = 'chave'): Promise<ApiOk> {
+async function create(store: Store, name: string, now: number, game: Game = 'chave', profile?: string): Promise<ApiOk> {
   const day = dayOf(now);
   const secret = game === 'diario' ? await dailySecret(store, day) : null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const room = createRoom(String(randomInt(1_000_000)).padStart(6, '0'), game);
-    joinRoom(room, name, newIds(), now);
+    joinRoom(room, name, { ...newIds(), profile }, now);
     if (secret) beginDaily(room, day, secret, now);
     if (await store.replace(keyOf(room.code), null, JSON.stringify(room))) return seat(room, room.players[0]!, now);
   }
   throw new GameError('busy', 503);
 }
 
-function act(store: Store, code: string, token: unknown, action: Action, now: number): Promise<ApiOk> {
-  return update<ApiOk>(store, code, (room) => {
+async function act(store: Store, code: string, token: unknown, action: Action, now: number): Promise<ApiOk> {
+  const { response, history } = await update(store, code, (room) => {
     const player = room.players.find((p) => p.token === token);
     if (!player) throw new GameError('notInRoom', 403, true);
 
     const before = room.rev;
+    const finished = snapshot(room);
     const stale = now - player.lastSeen > PRESENCE_MS;
     if (stale) player.lastSeen = now;
     // Antes, para um prazo já passado contar; depois, para a ação poder fechar a jogada.
@@ -74,9 +76,15 @@ function act(store: Store, code: string, token: unknown, action: Action, now: nu
     const seesBoard = action.type !== 'leave' && startClock(room, player, now);
     return {
       save: stale || sawBoard || seesBoard || room.rev !== before,
-      value: { room: action.type === 'leave' ? null : viewFor(room, player, now) },
+      value: {
+        response: { room: action.type === 'leave' ? null : viewFor(room, player, now) },
+        history: historyOf(room, finished),
+      },
     };
   });
+  // Só depois de a sala ficar gravada: se o pedido se repetiu, a ronda conta uma vez.
+  if (history.length > 0) await saveHistory(store, history);
+  return response;
 }
 
 export async function handle(
@@ -87,12 +95,17 @@ export async function handle(
     if (typeof body !== 'object' || body === null) throw new GameError('badRequest');
     const request = body as Record<string, unknown>;
 
-    if (request.type === 'create') return { status: 200, body: await create(store, cleanName(request.name), now) };
+    if (request.type === 'create') return { status: 200, body: await create(store, cleanName(request.name), now, 'chave', optionalProfile(request.key)) };
     if (request.type === 'solo') return { status: 200, body: await create(store, 'Solo', now, 'solo') };
-    if (request.type === 'daily') return { status: 200, body: await create(store, 'Solo', now, 'diario') };
+    if (request.type === 'daily') return { status: 200, body: await create(store, 'Solo', now, 'diario', optionalProfile(request.key)) };
+    if (request.type === 'profile') return { status: 200, body: { room: null, profile: await readProfile(store, request.key) } };
+    if (request.type === 'forget') {
+      await forgetProfile(store, request.key);
+      return { status: 200, body: { room: null, profile: null } };
+    }
     if (request.type === 'join') {
       const name = cleanName(request.name);
-      const ids = newIds();
+      const ids = { ...newIds(), profile: optionalProfile(request.key) };
       const joined = await update(store, roomCode(request.code), (room) => {
         joinRoom(room, name, ids, now);
         return { save: true, value: seat(room, room.players.find((p) => p.token === ids.token)!, now) };

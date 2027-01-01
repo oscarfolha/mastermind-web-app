@@ -11,6 +11,8 @@ import { Confetti } from './Confetti.js';
 import { play } from './effects.js';
 import { clock, useT } from './i18n.js';
 import { Clue, PegRow } from './Peg.js';
+import { DailyStreak } from './Profile.js';
+import { ReactionBubbles, ReactionPicker } from './Reactions.js';
 import { Review } from './Review.js';
 import { Ranking, Round, Standings, duelScore } from './Standings.js';
 import { load, save } from './storage.js';
@@ -373,6 +375,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
                 <button className="primary" onClick={() => void share(resultText(`Mastermind · ${dailyTitle}`, room.guesses), location.origin)}>
                   {copied ? t.resultCopied : t.shareResult}
                 </button>
+                <DailyStreak />
                 <p className="hint">{t.dailyTomorrow}</p>
               </>
             ) : (
@@ -410,12 +413,15 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
         {isDaily ? <p className="solo-score">{t.dailyIntro}</p> : isAlone ? <SoloScore room={room} /> : null}
         {!hasTabs && !isAlone && (room.rounds.length > 0 ? <Standings room={room} /> : <Ranking room={room} />)}
         {hasTabs && (
-          <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={!isStandings} onClick={() => setShowStandings(false)}>{t.gameTab}</button>
-            <button type="button" role="tab" aria-selected={isStandings} onClick={() => setShowStandings(true)}>
-              {t.ranking}{' '}
-              {duel && <b>{duel.you.wins}-{duel.other.wins}</b>}
-            </button>
+          <div className="tab-bar">
+            <div className="tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={!isStandings} onClick={() => setShowStandings(false)}>{t.gameTab}</button>
+              <button type="button" role="tab" aria-selected={isStandings} onClick={() => setShowStandings(true)}>
+                {t.ranking}{' '}
+                {duel && <b>{duel.you.wins}-{duel.other.wins}</b>}
+              </button>
+            </div>
+            <ReactionPicker onReact={(reaction) => void send({ type: 'react', reaction })} />
           </div>
         )}
         {hasOwnBoards(room.game) && hasTabs && !isStandings && <Rivals room={room} />}
@@ -426,6 +432,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
           <section className="panel">{panel()}</section>
         </>
       )}
+      {!isAlone && <ReactionBubbles room={room} />}
       {(offline || error) && <p className="toast" role="alert">{offline ? t.offline : t.errors[error!]}</p>}
     </main>
   );
