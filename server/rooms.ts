@@ -1,6 +1,7 @@
 /** Estado de uma sala e o que cada jogador lhe pode fazer. */
+import { randomInt } from 'node:crypto';
 import {
-  CODE_LENGTH, MAX_GUESSES, emptyDraft, isValidCode, isValidDraft, sameDraft, score,
+  CODE_LENGTH, MAX_GUESSES, emptyDraft, isValidCode, isValidDraft, randomCode, sameDraft, score,
   type Color, type Draft, type Guess, type Mode,
 } from '../shared/game.js';
 import type { Action, ErrorCode, Phase, Result, RoomView } from '../shared/protocol.js';
@@ -20,6 +21,7 @@ export interface Player {
 
 export interface Room {
   code: string;
+  solo?: boolean;
   rev: number;
   mode: Mode;
   phase: Phase;
@@ -52,8 +54,8 @@ export function cleanName(value: unknown): string {
   return name;
 }
 
-export const createRoom = (code: string): Room => ({
-  code, rev: 1, mode: 'pares', phase: 'espera', round: 0, players: [], setterId: null,
+export const createRoom = (code: string, solo = false): Room => ({
+  code, solo, rev: 1, mode: 'pares', phase: 'espera', round: 0, players: [], setterId: null,
   secret: null, guesses: [], draft: emptyDraft(), confirms: [], result: null,
 });
 
@@ -65,7 +67,7 @@ export function joinRoom(room: Room, name: string, ids: { id: string; token: str
     existing.token = ids.token;
     existing.lastSeen = now;
   } else {
-    requireThat(room.players.length < MAX_PLAYERS, 'roomFull');
+    requireThat(room.players.length < (room.solo ? 1 : MAX_PLAYERS), 'roomFull');
     room.players.push({ ...ids, name, wins: 0, lastSeen: now });
   }
   room.rev++;
@@ -140,8 +142,12 @@ export function applyAction(room: Room, player: Player, action: Action, now: num
     case 'start':
       // Dois toques quase ao mesmo tempo não podem saltar a vez a ninguém.
       if (room.phase !== 'espera' && room.phase !== 'fim') return;
-      requireThat(room.players.length >= 2, 'needPlayers');
-      beginRound(room, nextSetter(room));
+      requireThat(room.solo || room.players.length >= 2, 'needPlayers');
+      beginRound(room, room.solo ? null : nextSetter(room));
+      if (room.solo) {
+        room.secret = randomCode(room.mode, randomInt);
+        room.phase = 'adivinhar';
+      }
       room.round++;
       break;
     case 'secret':
@@ -177,7 +183,7 @@ export function applyAction(room: Room, player: Player, action: Action, now: num
 export function viewFor(room: Room, player: Player, now: number): RoomView {
   const seesSecret = room.phase === 'fim' || room.setterId === player.id;
   return {
-    code: room.code, rev: room.rev, you: player.id, hostId: room.players[0]!.id, mode: room.mode,
+    code: room.code, solo: !!room.solo, rev: room.rev, you: player.id, hostId: room.players[0]!.id, mode: room.mode,
     phase: room.phase, round: room.round,
     players: room.players.map((p) => ({ id: p.id, name: p.name, wins: p.wins, online: isOnline(p, now) })),
     setterId: room.setterId, nextSetterId: nextSetter(room),

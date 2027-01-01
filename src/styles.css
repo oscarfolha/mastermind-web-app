@@ -116,6 +116,7 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wins { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.solo-score { color: var(--muted); }
 .board { flex: 1; display: grid; grid-auto-rows: minmax(1.6rem, 1fr); background: var(--board); border-radius: 1rem 1rem 0 0; padding: .4rem .75rem; --peg: 1.5rem; }
 .board li { display: grid; grid-template-columns: 1.5rem 1fr 1.5rem; align-items: center; border-radius: .5rem; padding-inline: .5rem; }
 .board li + li { box-shadow: 0 -1px 0 rgb(255 255 255 / .06); }
@@ -168,7 +169,7 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
     grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; padding-bottom: 2rem;
   }
   .room-bar { grid-column: 2; }
-  .ranking { grid-column: 2; }
+  .ranking, .solo-score { grid-column: 2; }
   .board { grid-column: 1; grid-row: 1 / -1; border-radius: 1rem; --peg: 2rem; }
   .board .peg-row { gap: 1.2rem; }
   .board li { grid-template-columns: 2rem 1fr 2rem; }

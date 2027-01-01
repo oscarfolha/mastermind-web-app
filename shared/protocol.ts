@@ -14,6 +14,8 @@ export interface PlayerView {
 
 export interface RoomView {
   code: string;
+  /** Um só jogador, contra uma chave escolhida pelo servidor. */
+  solo: boolean;
   rev: number;
   you: string;
   hostId: string;
@@ -42,6 +44,7 @@ export type Action =
 
 export type ApiRequest =
   | { type: 'create'; name: string }
+  | { type: 'solo' }
   | { type: 'join'; code: string; name: string }
   | (Action & { room: string; token: string });
 

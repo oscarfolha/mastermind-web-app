@@ -35,6 +35,7 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 - O número **branco** é o total de cores certas, incluindo as bem colocadas. Não é o Mastermind clássico.
 - O **vermelho** é o número de posições certas.
 - `pares` = cada cor até 2 vezes. `unicas` = nunca repete.
+- A solo (`room.solo`) é uma sala de um só lugar: `setterId` é `null` e a chave é escolhida no servidor ao começar.
 
 ## Regras do código
 

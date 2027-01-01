@@ -45,6 +45,14 @@ export function isValidCode(value: unknown, mode: Mode): value is Color[] {
   return isValidDraft(value, mode) && value.every((s) => s !== null);
 }
 
+/** Uma chave ao acaso, com todas as chaves válidas igualmente prováveis. `randomInt(n)` dá um inteiro de 0 a n-1. */
+export function randomCode(mode: Mode, randomInt: (max: number) => number): Color[] {
+  for (;;) {
+    const code = Array.from({ length: CODE_LENGTH }, () => COLORS[randomInt(COLORS.length)]!);
+    if (isValidCode(code, mode)) return code;
+  }
+}
+
 export const sameDraft = (a: readonly Slot[], b: readonly Slot[]) =>
   a.length === b.length && a.every((s, i) => s === b[i]);
 

@@ -30,6 +30,12 @@ function Ranking({ room }: { room: RoomView }) {
   );
 }
 
+function SoloScore({ room }: { room: RoomView }) {
+  const t = useT();
+  const played = room.round - (room.phase === 'adivinhar' ? 1 : 0);
+  return <p className="solo-score">{t.soloScore(room.players[0]?.wins ?? 0, played)}</p>;
+}
+
 function Board({ room, draft }: { room: RoomView; draft: Draft }) {
   const t = useT();
   const current = room.phase === 'adivinhar' ? room.guesses.length : -1;
@@ -74,6 +80,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
 
   if (!room || !draft) return <p className="loading" role="status">{offline ? t.offline : t.loading}</p>;
 
+  const canStart = room.solo || room.players.length >= 2;
   const isSetter = room.setterId === room.you;
   const nameOf = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? '';
   const guessers = room.players.filter((p) => p.id !== room.setterId);
@@ -109,9 +116,9 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
       case 'espera':
         return (
           <>
-            <p className="lead">{room.players.length < 2 ? t.waitingPlayers : t.waitingStart(nameOf(room.nextSetterId))}</p>
+            <p className="lead">{room.solo ? t.soloIntro : room.players.length < 2 ? t.waitingPlayers : t.waitingStart(nameOf(room.nextSetterId))}</p>
             <ModePicker room={room} onChange={(mode) => void send({ type: 'mode', mode })} />
-            <button className="primary" disabled={room.players.length < 2} onClick={() => void send({ type: 'start' })}>
+            <button className="primary" disabled={!canStart} onClick={() => void send({ type: 'start' })}>
               {t.start}
             </button>
           </>
@@ -160,8 +167,8 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
               <PegRow slots={room.secret ?? emptyDraft()} label={t.secretWas} />
             </div>
             <ModePicker room={room} onChange={(mode) => void send({ type: 'mode', mode })} />
-            <button className="primary" disabled={room.players.length < 2} onClick={() => void send({ type: 'start' })}>
-              {room.nextSetterId === room.you ? t.nextYou : t.next(nameOf(room.nextSetterId))}
+            <button className="primary" disabled={!canStart} onClick={() => void send({ type: 'start' })}>
+              {room.solo ? t.again : room.nextSetterId === room.you ? t.nextYou : t.next(nameOf(room.nextSetterId))}
             </button>
           </>
         );
@@ -171,15 +178,19 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
   return (
     <main className="room" data-phase={room.phase}>
       <div className="room-bar">
-        <button className="code" onClick={() => void share()} aria-label={`${t.share}: ${room.code}`}>
-          <span data-testid="room-code">{room.code}</span>
-          <small>{copied ? t.copied : t.share}</small>
-        </button>
-        <button className="quiet" onClick={() => window.confirm(t.leaveConfirm) && void send({ type: 'leave' })}>
-          {t.leave}
+        {room.solo ? (
+          <strong>{t.solo}</strong>
+        ) : (
+          <button className="code" onClick={() => void share()} aria-label={`${t.share}: ${room.code}`}>
+            <span data-testid="room-code">{room.code}</span>
+            <small>{copied ? t.copied : t.share}</small>
+          </button>
+        )}
+        <button className="quiet" onClick={() => window.confirm(room.solo ? t.soloLeaveConfirm : t.leaveConfirm) && void send({ type: 'leave' })}>
+          {room.solo ? t.soloLeave : t.leave}
         </button>
       </div>
-      <Ranking room={room} />
+      {room.solo ? <SoloScore room={room} /> : <Ranking room={room} />}
       {room.phase !== 'espera' && <Board room={room} draft={draft} />}
       <section className="panel">{panel()}</section>
       {(offline || error) && <p className="toast" role="alert">{offline ? t.offline : t.errors[error!]}</p>}

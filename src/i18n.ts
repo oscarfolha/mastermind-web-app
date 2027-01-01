@@ -23,6 +23,12 @@ export interface Messages {
   leaveConfirm: string;
   loading: string;
   offline: string;
+  solo: string;
+  soloIntro: string;
+  soloScore: (wins: number, played: number) => string;
+  soloLeave: string;
+  soloLeaveConfirm: string;
+  again: string;
   ranking: string;
   wins: (n: number) => string;
   you: string;
@@ -63,6 +69,8 @@ export interface Messages {
     exampleRed: string;
     modesTitle: string;
     modesText: string;
+    soloTitle: string;
+    soloText: string;
     teamTitle: string;
     teamText: string;
     winTitle: string;
@@ -88,6 +96,12 @@ const pt: Messages = {
   leaveConfirm: 'Sair da sala? Perdes o teu lugar e as tuas vitórias.',
   loading: 'A abrir a sala…',
   offline: 'Sem ligação. A tentar outra vez…',
+  solo: 'Jogar sozinho',
+  soloIntro: 'O computador esconde a chave. Tens doze tentativas.',
+  soloScore: (w, p) => `Ganhaste ${w} de ${p}`,
+  soloLeave: 'Terminar',
+  soloLeaveConfirm: 'Terminar? Perdes o jogo e o resultado.',
+  again: 'Jogar outra vez',
   ranking: 'Ranking',
   wins: (n) => (n === 1 ? '1 vitória' : `${n} vitórias`),
   you: 'tu',
@@ -154,6 +168,8 @@ const pt: Messages = {
     exampleRed: 'Vermelho 1: só o vermelho está no sítio certo.',
     modesTitle: 'Cores repetidas',
     modesText: 'Quem criou a sala escolhe entre jogos: cada cor pode aparecer até 2 vezes, ou nunca se repete. A regra vale para a chave e para as jogadas.',
+    soloTitle: 'Jogar sozinho',
+    soloText: 'O computador escolhe a chave ao acaso e tu tentas descobri-la. Não precisas de nome nem de código, e também escolhes se as cores se podem repetir.',
     teamTitle: 'Mais de dois jogadores',
     teamText: 'Um escolhe e os outros partilham a mesma jogada. Só segue quando todos concordam, e mudar uma cor anula as confirmações.',
     winTitle: 'Quem ganha',
@@ -179,6 +195,12 @@ const en: Messages = {
   leaveConfirm: 'Leave the room? You will lose your seat and your wins.',
   loading: 'Opening the room…',
   offline: 'No connection. Trying again…',
+  solo: 'Play solo',
+  soloIntro: 'The computer hides the code. You have twelve tries.',
+  soloScore: (w, p) => `Won ${w} of ${p}`,
+  soloLeave: 'Finish',
+  soloLeaveConfirm: 'Finish? You will lose the game and your score.',
+  again: 'Play again',
   ranking: 'Ranking',
   wins: (n) => (n === 1 ? '1 win' : `${n} wins`),
   you: 'you',
@@ -245,6 +267,8 @@ const en: Messages = {
     exampleRed: 'Red 1: only red is in the right place.',
     modesTitle: 'Repeated colours',
     modesText: 'The room creator chooses between games: each colour can appear up to 2 times, or never repeats. The rule applies to the code and to the guesses.',
+    soloTitle: 'Playing solo',
+    soloText: 'The computer picks a random code and you try to crack it. You need no name or room code, and you still choose whether colours can repeat.',
     teamTitle: 'More than two players',
     teamText: 'One picks and the others share the same guess. It is only played when everyone agrees, and changing a colour clears the agreements.',
     winTitle: 'Who wins',
@@ -270,6 +294,12 @@ const es: Messages = {
   leaveConfirm: '¿Salir de la sala? Pierdes tu sitio y tus victorias.',
   loading: 'Abriendo la sala…',
   offline: 'Sin conexión. Intentándolo de nuevo…',
+  solo: 'Jugar solo',
+  soloIntro: 'El ordenador esconde la clave. Tienes doce intentos.',
+  soloScore: (w, p) => `Has ganado ${w} de ${p}`,
+  soloLeave: 'Terminar',
+  soloLeaveConfirm: '¿Terminar? Pierdes la partida y el resultado.',
+  again: 'Jugar otra vez',
   ranking: 'Clasificación',
   wins: (n) => (n === 1 ? '1 victoria' : `${n} victorias`),
   you: 'tú',
@@ -336,6 +366,8 @@ const es: Messages = {
     exampleRed: 'Rojo 1: solo el rojo está en su sitio.',
     modesTitle: 'Colores repetidos',
     modesText: 'Quien creó la sala elige entre partidas: cada color puede aparecer hasta 2 veces, o nunca se repite. La regla vale para la clave y para las jugadas.',
+    soloTitle: 'Jugar solo',
+    soloText: 'El ordenador elige una clave al azar y tú intentas descubrirla. No necesitas nombre ni código, y también eliges si los colores se pueden repetir.',
     teamTitle: 'Más de dos jugadores',
     teamText: 'Uno elige y los demás comparten la misma jugada. Solo se envía cuando todos están de acuerdo, y cambiar un color anula las confirmaciones.',
     winTitle: 'Quién gana',
@@ -361,6 +393,12 @@ const fr: Messages = {
   leaveConfirm: 'Quitter le salon ? Tu perds ta place et tes victoires.',
   loading: 'Ouverture du salon…',
   offline: 'Pas de connexion. Nouvel essai…',
+  solo: 'Jouer en solo',
+  soloIntro: 'L’ordinateur cache le code. Tu as douze essais.',
+  soloScore: (w, p) => `${w} gagnées sur ${p}`,
+  soloLeave: 'Terminer',
+  soloLeaveConfirm: 'Terminer ? Tu perds la partie et ton score.',
+  again: 'Rejouer',
   ranking: 'Classement',
   wins: (n) => (n <= 1 ? `${n} victoire` : `${n} victoires`),
   you: 'toi',
@@ -427,6 +465,8 @@ const fr: Messages = {
     exampleRed: 'Rouge 1 : seul le rouge est bien placé.',
     modesTitle: 'Couleurs répétées',
     modesText: 'La personne qui a créé le salon choisit entre deux parties : chaque couleur peut apparaître 2 fois au maximum, ou ne se répète jamais. La règle vaut pour le code et pour les essais.',
+    soloTitle: 'Jouer en solo',
+    soloText: 'L’ordinateur choisit un code au hasard et tu essaies de le trouver. Pas besoin de nom ni de code de salon, et tu choisis aussi si les couleurs peuvent se répéter.',
     teamTitle: 'Plus de deux joueurs',
     teamText: 'L’un choisit et les autres partagent la même proposition. Elle part quand tout le monde est d’accord, et changer une couleur annule les confirmations.',
     winTitle: 'Qui gagne',

@@ -7,6 +7,8 @@ const POLL_MS = 1500;
 /** Sem novidades durante algum tempo, pergunta menos vezes para poupar o plano gratuito. */
 const IDLE_AFTER_MS = 3 * 60_000;
 const IDLE_POLL_MS = 5000;
+/** A solo ninguém mais mexe no jogo: basta confirmar de vez em quando que há ligação. */
+const SOLO_POLL_MS = 30_000;
 
 export interface Session {
   code: string;
@@ -24,6 +26,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
   const pending = useRef(0);
   const lastRev = useRef(0);
   const lastChange = useRef(0);
+  const solo = useRef(false);
   const goneRef = useRef(onGone);
   useEffect(() => {
     goneRef.current = onGone;
@@ -39,6 +42,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
         if (next.rev < lastRev.current) return;
         if (next.rev > lastRev.current) lastChange.current = Date.now();
         lastRev.current = next.rev;
+        solo.current = next.solo;
         setRoom(next);
       } catch (e) {
         if (!(e instanceof RequestError)) throw e;
@@ -87,7 +91,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
       polling = false;
       if (stopped) return;
       const idle = Date.now() - lastChange.current > IDLE_AFTER_MS;
-      timer = setTimeout(poll, idle ? IDLE_POLL_MS : POLL_MS);
+      timer = setTimeout(poll, solo.current ? SOLO_POLL_MS : idle ? IDLE_POLL_MS : POLL_MS);
     };
     void poll();
     document.addEventListener('visibilitychange', poll);

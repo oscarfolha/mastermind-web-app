@@ -2,7 +2,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 
 mkdirSync('docs/images', { recursive: true });
-for (const name of ['01-entrada', '02-sala', '03-escolher-chave', '04-adivinhar', '05-fim']) {
+for (const name of ['01-entrada', '02-sala', '03-escolher-chave', '04-adivinhar', '05-fim', '10-sozinho']) {
   copyFileSync(`screenshots/telemovel/${name}.png`, `docs/images/${name}.png`);
 }
 console.log('docs/images atualizado');

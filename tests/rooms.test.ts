@@ -119,6 +119,26 @@ describe('1 contra 1', () => {
   });
 });
 
+describe('sozinho', () => {
+  it('o servidor escolhe a chave, não a mostra, e conta as vitórias', async () => {
+    const me = toSeat(await call({ type: 'solo' }));
+    await act(me, { type: 'mode', mode: 'unicas' });
+    const started = (await act(me, { type: 'start' })).room!;
+    expect(started).toMatchObject({ solo: true, phase: 'adivinhar', setterId: null, secret: null, round: 1 });
+
+    const saved = JSON.parse((await store.get(`sala:${me.code}`))!) as { secret: Color[] };
+    expect(new Set(saved.secret).size).toBe(4);
+    const end = (await guess(me, saved.secret)).room!;
+    expect(end).toMatchObject({ phase: 'fim', result: 'acertaram', secret: saved.secret });
+    expect(end.players[0]!.wins).toBe(1);
+    expect((await act(me, { type: 'start' })).room).toMatchObject({ phase: 'adivinhar', round: 2, guesses: [], secret: null });
+  });
+  it('ninguém pode entrar', async () => {
+    const me = toSeat(await call({ type: 'solo' }));
+    expect((await call({ type: 'join', code: me.code, name: 'Rui' })).error).toBe('roomFull');
+  });
+});
+
 describe('vários a adivinhar', () => {
   async function trio() {
     const ana = await create('Ana');

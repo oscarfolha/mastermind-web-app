@@ -46,6 +46,7 @@ export function Rules({ onBack }: { onBack: () => void }) {
         <p>{r.exampleRed}</p>
       </section>
       <section><h2>{r.modesTitle}</h2><p>{r.modesText}</p></section>
+      <section><h2>{r.soloTitle}</h2><p>{r.soloText}</p></section>
       <section><h2>{r.teamTitle}</h2><p>{r.teamText}</p></section>
       <section><h2>{r.winTitle}</h2><p>{r.winText}</p></section>
       <button className="primary" onClick={onBack}>{t.back}</button>

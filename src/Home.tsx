@@ -25,7 +25,7 @@ export function Home({ initialCode, initialError, onEnter }: Props) {
     setError(null);
     try {
       const { room, token } = await callApi(request);
-      save('name', name.trim());
+      if (request.type !== 'solo') save('name', name.trim());
       onEnter({ code: room!.code, token: token! });
     } catch (e) {
       setBusy(false);
@@ -55,6 +55,11 @@ export function Home({ initialCode, initialError, onEnter }: Props) {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" />
         </label>
         {!initialCode && createButton}
+        {!initialCode && (
+          <button type="button" className="secondary" disabled={busy} onClick={() => void enter({ type: 'solo' })}>
+            {t.solo}
+          </button>
+        )}
         {!initialCode && <p className="or">{t.haveCode}</p>}
         <label>
           {t.roomCode}

@@ -34,9 +34,9 @@ async function update<T>(store: Store, code: string, change: (room: Room) => { s
 
 const seat = (room: Room, player: Player, now: number): ApiOk => ({ room: viewFor(room, player, now), token: player.token });
 
-async function create(store: Store, name: string, now: number): Promise<ApiOk> {
+async function create(store: Store, name: string, now: number, solo = false): Promise<ApiOk> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const room = createRoom(String(randomInt(1_000_000)).padStart(6, '0'));
+    const room = createRoom(String(randomInt(1_000_000)).padStart(6, '0'), solo);
     joinRoom(room, name, newIds(), now);
     if (await store.replace(keyOf(room.code), null, JSON.stringify(room))) return seat(room, room.players[0]!, now);
   }
@@ -70,6 +70,7 @@ export async function handle(
     const request = body as Record<string, unknown>;
 
     if (request.type === 'create') return { status: 200, body: await create(store, cleanName(request.name), now) };
+    if (request.type === 'solo') return { status: 200, body: await create(store, 'Solo', now, true) };
     if (request.type === 'join') {
       const name = cleanName(request.name);
       const ids = newIds();

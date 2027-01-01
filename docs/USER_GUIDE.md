@@ -47,6 +47,14 @@ Quem descobre a chave ganha uma vitória. Se a chave resistir às doze tentativa
 
 O ranking conta as vitórias da sala. Quando todos saem, a sala é apagada com o ranking. O mesmo acontece após 24 horas sem ninguém.
 
+## Jogar sozinho
+
+Carrega em **Jogar sozinho** no ecrã de entrada. Não precisas de nome nem de código. Escolhe se as cores se podem repetir e carrega em **Começar jogo**: o computador esconde uma chave ao acaso e tens doze tentativas.
+
+No topo vês quantos jogos ganhaste. Se fechares a página sem querer, volta a abrir o mesmo endereço no mesmo browser e continuas onde estavas. **Terminar** apaga o jogo e o resultado.
+
+<img src="images/10-sozinho.png" width="240" alt="Jogar sozinho">
+
 ## Mais de dois jogadores
 
 Um escolhe e os outros partilham a mesma jogada, que todos podem mudar. Só é enviada quando todos carregam em **Concordo**. Mudar uma cor anula as confirmações. Quem estiver ausente não conta.

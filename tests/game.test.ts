@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidCode, placeColor, remaining, score, swapSlots, type Color, type Draft } from '../shared/game.js';
+import { isValidCode, placeColor, randomCode, remaining, score, swapSlots, type Color, type Draft } from '../shared/game.js';
 
 const secret: Color[] = ['vermelho', 'azul', 'verde', 'amarelo'];
 
@@ -33,6 +33,16 @@ describe('repetidas', () => {
     expect(isValidCode(['azul', null, 'rosa', 'verde'], 'pares')).toBe(false);
     expect(isValidCode(['azul', 'roxo', 'rosa', 'verde'], 'pares')).toBe(false);
     expect(isValidCode('azul', 'pares')).toBe(false);
+  });
+});
+
+describe('chave ao acaso', () => {
+  it.each(['pares', 'unicas'] as const)('respeita o modo %s', (mode) => {
+    const random = (max: number) => Math.floor(Math.random() * max);
+    const codes = Array.from({ length: 500 }, () => randomCode(mode, random));
+    expect(codes.every((c) => isValidCode(c, mode))).toBe(true);
+    // No modo pares, as repetidas têm mesmo de aparecer.
+    expect(codes.some((c) => new Set(c).size < 4)).toBe(mode === 'pares');
   });
 });
 
