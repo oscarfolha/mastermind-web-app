@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d2228" />
+    <meta name="description" content="Mastermind online: cria uma sala, partilha o código e joga." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Mastermind</title>
+    <script>
+      // Antes do primeiro desenho, para não piscar com o tema errado.
+      try {
+        var t = localStorage.getItem('mastermind:theme');
+        document.documentElement.dataset.theme =
+          t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

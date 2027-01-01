@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: sudo apt-get update -q && sudo apt-get install -yq redis-server
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  documentacao:
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'sem-docs')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: node scripts/check-docs.mjs "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+
+  playwright:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [telemovel, computador]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- --project=${{ matrix.projeto }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: prints-${{ matrix.projeto }}
+          path: screenshots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-${{ matrix.projeto }}
+          path: playwright-report
+
+  # Único job com permissão de escrita. Não corre código do pull request.
+  prints:
+    needs: playwright
+    # Pull requests de forks não têm permissão para comentar; os prints ficam nos artefactos.
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: prints
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: prints-*, path: prints, merge-multiple: true }
+      - name: Publicar prints e comentar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          short="${SHA:0:7}"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git clone -q --depth 1 --branch ci-prints "$url" ramo 2>/dev/null || {
+            git init -q -b ci-prints ramo
+            git -C ramo remote add origin "$url"
+            # Impede a Vercel de tentar publicar este ramo.
+            echo '{ "git": { "deploymentEnabled": false } }' > ramo/vercel.json
+          }
+          dir="pr-${PR}/${short}"
+          rm -rf "ramo/pr-${PR}" && mkdir -p "ramo/${dir}" && cp -r prints/. "ramo/${dir}/"
+          git -C ramo add -A
+          git -C ramo -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Prints do PR #${PR} (${short})"
+          git -C ramo push -q origin ci-prints
+
+          {
+            echo '<!-- prints -->'
+            echo "## Prints de \`${short}\`"
+            for projeto in telemovel computador; do
+              [ -d "prints/${projeto}" ] || continue
+              largura=$([ "$projeto" = telemovel ] && echo 220 || echo 440)
+              printf '\n<details open><summary><b>%s</b></summary>\n\n' "$projeto"
+              for f in prints/"${projeto}"/*.png; do
+                n=$(basename "$f")
+                echo "<img src=\"https://github.com/${REPO}/raw/ci-prints/${dir}/${projeto}/${n}\" width=\"${largura}\" alt=\"${n%.png}\">"
+              done
+              printf '\n</details>\n'
+            done
+          } > comentario.md
+
+          id=$(gh api "repos/${REPO}/issues/${PR}/comments?per_page=100" \
+            --jq 'map(select(.body | startswith("<!-- prints -->")))[0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${REPO}/issues/comments/${id}" -F body=@comentario.md > /dev/null
+          else
+            gh api "repos/${REPO}/issues/${PR}/comments" -F body=@comentario.md > /dev/null
+          fi
