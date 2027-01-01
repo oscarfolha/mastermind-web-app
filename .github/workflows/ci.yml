@@ -41,13 +41,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        projeto: [telemovel, computador]
+        projeto: [telemovel, iphone, computador]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.projeto == 'iphone' && 'webkit' || 'chromium' }}
       # A mesma imagem que a Vercel vai construir e publicar.
       - run: docker build -f Dockerfile.vercel -t mastermind .
       - run: docker run -d --name mastermind -p 4173:80 mastermind
@@ -111,9 +111,9 @@ jobs:
           {
             echo '<!-- prints -->'
             echo "## Prints de \`${short}\`"
-            for projeto in telemovel computador; do
+            for projeto in telemovel iphone computador; do
               [ -d "prints/${projeto}" ] || continue
-              largura=$([ "$projeto" = telemovel ] && echo 220 || echo 440)
+              largura=$([ "$projeto" = computador ] && echo 440 || echo 220)
               printf '\n<details open><summary><b>%s</b></summary>\n\n' "$projeto"
               for f in prints/"${projeto}"/*.png; do
                 n=$(basename "$f")
