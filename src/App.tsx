@@ -68,6 +68,8 @@ export function App() {
   const exit = useCallback((reason: ErrorCode | null) => {
     setSession((current) => {
       if (current) save(`session:${current.code}`, null);
+      // Ao desafio de hoje ainda se pode voltar.
+      if (current && savedDaily()?.code !== current.code) save(`notes:${current.code}`, null);
       // Se a sala do desafio de hoje desapareceu, deixa jogar outra vez.
       if (reason && current && savedDaily()?.code === current.code) save('daily', null);
       return null;

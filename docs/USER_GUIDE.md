@@ -42,17 +42,42 @@ No fim de um jogo, **Mudar regras** mostra as mesmas opções.
 
 Exemplo: a chave é vermelho, azul, verde, amarelo. Jogas vermelho, verde, branco, rosa. Tens **2** a branco (vermelho e verde) e **1** a vermelho (só o vermelho está no sítio certo).
 
-## Fim do jogo e ranking
+## Notas
 
-Quem descobre a chave ganha uma vitória. Se a chave resistir às doze tentativas, a vitória é de quem a escolheu. No jogo seguinte trocam de papel.
+Carrega em **Notas**, ao lado do número da tentativa, para pensares antes de jogar. Só tu as vês, e cada jogo começa com notas limpas.
+
+- Há uma coluna por baixo de cada buraco. Arrasta para lá as cores que podem estar nesse sítio.
+- Arrasta para **Fora** as cores que já excluíste. Ficam riscadas em baixo, mas ainda as podes usar.
+- Arrasta de uma coluna para um buraco para pôr a cor na jogada. A nota continua lá.
+- Toca numa nota para a apagar. **Limpar** apaga todas.
+- Sem arrastar: toca no número de uma coluna e depois nas cores. Toca outra vez no número para voltares à jogada.
+
+Com as notas abertas, o tabuleiro encolhe no telemóvel. Desliza-o para ver as jogadas antigas.
+
+<img src="images/16-notas.png" width="240" alt="Notas">
+
+## Fim do jogo e classificação
+
+Quando alguém descobre a chave, ou acabam as doze tentativas, trocam de papel.
 
 <img src="images/05-fim.png" width="240" alt="Fim do jogo">
 
-O ranking conta as vitórias da sala. Quando todos saem, a sala é apagada com o ranking. O mesmo acontece após 24 horas sem ninguém.
+No separador **Classificação** vês quem está a ganhar e as tentativas de cada ronda.
+
+- A dois, uma ronda são dois jogos: cada um esconde uma chave e descobre a do outro.
+- Quem gastar **menos tentativas** ganha 1 ponto. Por exemplo, 3/12 ganha a 5/12. Com as mesmas, é empate e ninguém pontua.
+- Não descobrir a chave aparece como **–/12** e perde contra qualquer resultado.
+- Com mais de dois jogadores, a ronda acaba quando todos tiverem escondido uma chave, e somam-se as tentativas.
+- Cada corrida é uma ronda, e o ponto é de quem acerta primeiro.
+- Se alguém sair a meio de uma ronda, ela é anulada.
+
+<img src="images/15-classificacao.png" width="240" alt="Classificação da sala">
+
+Quando todos saem, a sala é apagada com a classificação. O mesmo acontece após 24 horas sem ninguém.
 
 ## Corrida
 
-O computador esconde uma chave igual para todos e cada jogador tem o seu tabuleiro. Por cima do teu vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. O primeiro a acertar ganha a vitória. Se ninguém acertar, ninguém ganha.
+O computador esconde uma chave igual para todos e cada jogador tem o seu tabuleiro. Por cima do teu vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. O primeiro a acertar ganha 1 ponto. Se ninguém acertar, ninguém pontua.
 
 Quem gastar as doze tentativas espera pelos outros.
 
@@ -87,7 +112,7 @@ No topo escolhes português, inglês, espanhol ou francês, o modo claro ou escu
 | O que acontece | O que fazer |
 | --- | --- |
 | Fechei a página sem querer | Abre outra vez o link da sala no mesmo browser. Voltas ao teu lugar. |
-| Mudei de telemóvel | Entra com o mesmo nome, 30 segundos depois de fechares no outro. Mantém-se o lugar e as vitórias. |
+| Mudei de telemóvel | Entra com o mesmo nome, 30 segundos depois de fechares no outro. Mantém-se o lugar e os pontos. |
 | "Já há alguém com esse nome" | Escolhe outro nome, ou espera 30 segundos se o lugar for teu. |
 | "Sem ligação" | A app volta a ligar-se sozinha quando houver rede. |
-| Carreguei em **Sair da sala** | Podes voltar a entrar, mas perdes as vitórias. |
+| Carreguei em **Sair da sala** | Podes voltar a entrar, mas perdes os pontos. |

@@ -5,7 +5,7 @@ import {
   type Color, type Draft, type Guess, type Mode,
 } from '../shared/game.js';
 import {
-  TURN_SECONDS, type Action, type ErrorCode, type Game, type Options, type Phase, type Result, type RoomView,
+  TURN_SECONDS, type Action, type ErrorCode, type Game, type Options, type Phase, type Result, type RoomView, type RoundView,
   type TurnSeconds,
 } from '../shared/protocol.js';
 
@@ -23,6 +23,14 @@ export interface Player {
   wins: number;
   lastSeen: number;
 }
+
+export interface Round extends RoundView {
+  /** Quem já escondeu a chave nesta ronda. */
+  setters: string[];
+}
+
+/** Rondas guardadas para mostrar; os pontos de todas ficam em `wins`. */
+export const MAX_ROUNDS = 20;
 
 export interface Board {
   guesses: Guess[];
@@ -48,7 +56,9 @@ export interface Room {
   /** Na corrida há um tabuleiro por jogador; nos outros jogos, um só para todos. */
   boards: Record<string, Board>;
   result: Result | null;
+  /** Quem ganhou este jogo. Os pontos dependem da ronda. */
   winners: string[];
+  rounds: Round[];
 }
 
 export class GameError extends Error {
@@ -72,7 +82,7 @@ export function cleanName(value: unknown): string {
 
 export const createRoom = (code: string, game: Game = 'chave'): Room => ({
   code, rev: 1, game, day: null, mode: 'pares', turnSeconds: 0, phase: 'espera', round: 0, players: [],
-  setterId: null, lastSetterId: null, secret: null, boards: {}, result: null, winners: [],
+  setterId: null, lastSetterId: null, secret: null, boards: {}, result: null, winners: [], rounds: [],
 });
 
 const isForOne = (room: Room) => room.game === 'solo' || room.game === 'diario';
@@ -107,7 +117,41 @@ function finish(room: Room, result: Result, winners: Player[]): void {
   room.phase = 'fim';
   room.result = result;
   room.winners = winners.map((p) => p.id);
-  winners.forEach((p) => p.wins++);
+  if (isForOne(room)) winners.forEach((p) => p.wins++);
+  else closeGame(room);
+}
+
+/** Não descobrir vale mais uma do que o máximo. */
+const totalTries = (tries: (number | null)[]) => tries.reduce<number>((sum, n) => sum + (n ?? MAX_GUESSES + 1), 0);
+
+/** Regista as tentativas deste jogo e, se a ronda ficou completa, dá o ponto a quem gastou menos. */
+function closeGame(room: Room): void {
+  const triesOf = (p: Player) => (room.winners.includes(p.id) ? boardAt(room, keyOf(room, p.id)).guesses.length : null);
+  let round = room.game === 'corrida' ? undefined : room.rounds.find((r) => !r.winners);
+  if (!round) {
+    round = {
+      number: (room.rounds.at(-1)?.number ?? 0) + 1, winners: null, setters: [],
+      scores: room.players.map((p) => ({ id: p.id, name: p.name, tries: [] })),
+    };
+    room.rounds = [...room.rounds, round].slice(-MAX_ROUNDS);
+  }
+  const { scores, setters } = round;
+  const isPlaying = (id: string) => scores.some((s) => s.id === id);
+
+  if (room.game === 'corrida') {
+    for (const p of room.players) scores.find((s) => s.id === p.id)!.tries.push(triesOf(p));
+    round.winners = room.winners;
+  } else {
+    // A chave de quem entrou a meio da ronda, ou uma segunda da mesma pessoa, daria jogos a mais a alguém.
+    if (!room.setterId || !isPlaying(room.setterId) || setters.includes(room.setterId)) return;
+    setters.push(room.setterId);
+    for (const p of guessersOf(room, SHARED)) scores.find((s) => s.id === p.id)?.tries.push(triesOf(p));
+    if (setters.length < scores.length) return;
+    const best = Math.min(...scores.map((s) => totalTries(s.tries)));
+    const winners = scores.filter((s) => totalTries(s.tries) === best).map((s) => s.id);
+    round.winners = winners.length === scores.length ? [] : winners;
+  }
+  for (const p of room.players) if (round.winners.includes(p.id)) p.wins++;
 }
 
 /**
@@ -173,6 +217,8 @@ function leave(room: Room, player: Player): void {
   const wasChoosing = room.setterId === player.id && room.phase !== 'fim';
   room.players = room.players.filter((p) => p !== player);
   delete room.boards[player.id];
+  // Sem um dos jogadores, a ronda a meio já não se consegue acabar.
+  room.rounds = room.rounds.filter((r) => r.winners || !r.scores.some((s) => s.id === player.id));
   for (const board of Object.values(room.boards)) board.confirms = board.confirms.filter((id) => id !== player.id);
 
   if (room.players.length < 2) {
@@ -284,5 +330,6 @@ export function viewFor(room: Room, player: Player, now: number): RoomView {
         }))
       : [],
     result: room.result, winners: room.winners,
+    rounds: room.rounds.map(({ number, scores, winners }) => ({ number, scores, winners })),
   };
 }

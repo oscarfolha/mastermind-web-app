@@ -50,7 +50,21 @@ export interface Messages {
   changeRules: string;
   sound: string;
   ranking: string;
-  wins: (n: number) => string;
+  points: (n: number) => string;
+  gameTab: string;
+  round: (n: number) => string;
+  roundOpen: string;
+  roundTie: string;
+  roundHelp: string;
+  roundContinues: (n: number) => string;
+  roundTied: (n: number) => string;
+  roundWon: (n: number, names: string) => string;
+  leading: (name: string, score: string) => string;
+  tied: (score: string) => string;
+  notes: string;
+  notesFor: (n: number) => string;
+  notesOut: string;
+  notesClear: string;
   you: string;
   away: string;
   waitingPlayers: string;
@@ -89,7 +103,7 @@ export interface Messages {
     exampleRed: string;
     modesTitle: string;
     modesText: string;
-    /** Solo, desafio, corrida e tempo. */
+    /** Solo, desafio, corrida, tempo e notas. */
     more: { title: string; text: string }[];
     teamTitle: string;
     teamText: string;
@@ -113,7 +127,7 @@ const pt: Messages = {
   shareText: (c) => `Joga Mastermind comigo. Código da sala: ${c}`,
   copied: 'Link copiado',
   leave: 'Sair da sala',
-  leaveConfirm: 'Sair da sala? Perdes o teu lugar e as tuas vitórias.',
+  leaveConfirm: 'Sair da sala? Perdes o teu lugar e os teus pontos.',
   loading: 'A abrir a sala…',
   offline: 'Sem ligação. A tentar outra vez…',
   solo: 'Jogar sozinho',
@@ -142,8 +156,22 @@ const pt: Messages = {
   missed: 'Tempo esgotado',
   changeRules: 'Mudar regras',
   sound: 'Som e vibração',
-  ranking: 'Ranking',
-  wins: (n) => (n === 1 ? '1 vitória' : `${n} vitórias`),
+  ranking: 'Classificação',
+  points: (n) => (n === 1 ? '1 ponto' : `${n} pontos`),
+  gameTab: 'Jogo',
+  round: (n) => `Ronda ${n}`,
+  roundOpen: 'em curso',
+  roundTie: 'empate',
+  roundHelp: 'Cada ronda acaba quando todos já esconderam uma chave. Quem a descobrir em menos tentativas ganha 1 ponto.',
+  roundContinues: (n) => `A ronda ${n} acaba quando todos tiverem escondido uma chave.`,
+  roundTied: (n) => `Ronda ${n} empatada: ninguém pontua.`,
+  roundWon: (n, w) => `Ronda ${n}: 1 ponto para ${w}`,
+  leading: (n, s) => `${n} está a ganhar por ${s}`,
+  tied: (s) => `Empate a ${s}`,
+  notes: 'Notas',
+  notesFor: (n) => `Notas do buraco ${n}`,
+  notesOut: 'Fora',
+  notesClear: 'Limpar',
   you: 'tu',
   away: 'ausente',
   waitingPlayers: 'Partilha o código e espera que alguém entre.',
@@ -213,11 +241,12 @@ const pt: Messages = {
       { title: 'Desafio do dia', text: 'Uma chave por dia, igual para toda a gente, que muda à meia-noite de Lisboa. Só tens um jogo por dia. No fim podes partilhar o resultado: mostra as pistas, nunca as cores.' },
       { title: 'Corrida', text: 'Em vez de um esconder, o computador escolhe a chave e cada jogador tem o seu tabuleiro. Vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. Ganha o primeiro a acertar.' },
       { title: 'Tempo por jogada', text: 'Quem criou a sala pode dar 30 segundos, 1 ou 2 minutos a cada jogada. Quando o tempo acaba, as quatro cores seguem como estão; se faltar alguma, perdes a tentativa.' },
+      { title: 'Notas', text: 'Carrega em Notas, ao lado da tentativa, para pensar antes de jogar. Arrasta as cores para a coluna de cada buraco, ou para Fora se já as excluíste. Dali podes arrastá-las para a jogada. Só tu vês as tuas notas.' },
     ],
     teamTitle: 'Mais de dois jogadores',
     teamText: 'Um escolhe e os outros partilham a mesma jogada. Só segue quando todos concordam, e mudar uma cor anula as confirmações.',
     winTitle: 'Quem ganha',
-    winText: 'Quem descobre a chave ganha uma vitória. Se resistir às doze tentativas, a vitória é de quem a escolheu. Depois trocam de papel. O ranking dura enquanto a sala existir.',
+    winText: 'No jogo a dois, cada ronda tem dois jogos: cada um esconde uma chave e descobre a do outro. Quem gastar menos tentativas ganha 1 ponto; com as mesmas, ninguém pontua. Não descobrir conta como pior do que 12. Com mais jogadores, a ronda acaba quando todos tiverem escondido uma chave e somam-se as tentativas. Na corrida, o ponto é de quem acerta primeiro. A classificação dura enquanto a sala existir.',
   },
 };
 
@@ -236,7 +265,7 @@ const en: Messages = {
   shareText: (c) => `Play Mastermind with me. Room code: ${c}`,
   copied: 'Link copied',
   leave: 'Leave room',
-  leaveConfirm: 'Leave the room? You will lose your seat and your wins.',
+  leaveConfirm: 'Leave the room? You will lose your seat and your points.',
   loading: 'Opening the room…',
   offline: 'No connection. Trying again…',
   solo: 'Play solo',
@@ -265,8 +294,22 @@ const en: Messages = {
   missed: 'Out of time',
   changeRules: 'Change rules',
   sound: 'Sound and vibration',
-  ranking: 'Ranking',
-  wins: (n) => (n === 1 ? '1 win' : `${n} wins`),
+  ranking: 'Standings',
+  points: (n) => (n === 1 ? '1 point' : `${n} points`),
+  gameTab: 'Game',
+  round: (n) => `Round ${n}`,
+  roundOpen: 'in progress',
+  roundTie: 'tie',
+  roundHelp: 'A round ends once everyone has hidden a code. Whoever cracks theirs in the fewest tries gets 1 point.',
+  roundContinues: (n) => `Round ${n} ends once everyone has hidden a code.`,
+  roundTied: (n) => `Round ${n} is a tie: nobody scores.`,
+  roundWon: (n, w) => `Round ${n}: 1 point for ${w}`,
+  leading: (n, s) => `${n} is winning ${s}`,
+  tied: (s) => `Tied ${s}`,
+  notes: 'Notes',
+  notesFor: (n) => `Notes for hole ${n}`,
+  notesOut: 'Ruled out',
+  notesClear: 'Clear',
   you: 'you',
   away: 'away',
   waitingPlayers: 'Share the code and wait for someone to join.',
@@ -336,11 +379,12 @@ const en: Messages = {
       { title: 'Daily challenge', text: 'One code a day, the same for everyone, changing at midnight in Lisbon. You get one game a day. At the end you can share your result: it shows the clues, never the colours.' },
       { title: 'Race', text: 'Instead of one player hiding, the computer picks the code and each player has their own board. You can see which try the others are on and their latest clues, but not their colours. The first to crack it wins.' },
       { title: 'Time per try', text: 'The room creator can allow 30 seconds, 1 or 2 minutes per try. When time runs out, four placed colours are played as they are; if any is missing, you lose the try.' },
+      { title: 'Notes', text: 'Press Notes, next to the try number, to think before you play. Drag colours to the column for each hole, or to Ruled out. From there you can drag them into your guess. Only you can see your notes.' },
     ],
     teamTitle: 'More than two players',
     teamText: 'One picks and the others share the same guess. It is only played when everyone agrees, and changing a colour clears the agreements.',
     winTitle: 'Who wins',
-    winText: 'Crack the code and you get a win. If it survives all twelve tries, the win goes to whoever picked it. Then you swap roles. The ranking lasts as long as the room.',
+    winText: 'With two players, each round has two games: each of you hides a code and cracks the other’s. Whoever needs fewer tries gets 1 point; if you need the same, nobody scores. Not cracking it counts as worse than 12. With more players, the round ends once everyone has hidden a code, and tries are added up. In a race, the point goes to whoever cracks it first. The standings last as long as the room.',
   },
 };
 
@@ -359,7 +403,7 @@ const es: Messages = {
   shareText: (c) => `Juega a Mastermind conmigo. Código de la sala: ${c}`,
   copied: 'Enlace copiado',
   leave: 'Salir de la sala',
-  leaveConfirm: '¿Salir de la sala? Pierdes tu sitio y tus victorias.',
+  leaveConfirm: '¿Salir de la sala? Pierdes tu sitio y tus puntos.',
   loading: 'Abriendo la sala…',
   offline: 'Sin conexión. Intentándolo de nuevo…',
   solo: 'Jugar solo',
@@ -389,7 +433,21 @@ const es: Messages = {
   changeRules: 'Cambiar reglas',
   sound: 'Sonido y vibración',
   ranking: 'Clasificación',
-  wins: (n) => (n === 1 ? '1 victoria' : `${n} victorias`),
+  points: (n) => (n === 1 ? '1 punto' : `${n} puntos`),
+  gameTab: 'Juego',
+  round: (n) => `Ronda ${n}`,
+  roundOpen: 'en curso',
+  roundTie: 'empate',
+  roundHelp: 'Cada ronda acaba cuando todos han escondido una clave. Quien la descubra en menos intentos gana 1 punto.',
+  roundContinues: (n) => `La ronda ${n} acaba cuando todos hayan escondido una clave.`,
+  roundTied: (n) => `Ronda ${n} empatada: nadie puntúa.`,
+  roundWon: (n, w) => `Ronda ${n}: 1 punto para ${w}`,
+  leading: (n, s) => `${n} va ganando ${s}`,
+  tied: (s) => `Empate a ${s}`,
+  notes: 'Notas',
+  notesFor: (n) => `Notas del hueco ${n}`,
+  notesOut: 'Fuera',
+  notesClear: 'Borrar',
   you: 'tú',
   away: 'ausente',
   waitingPlayers: 'Comparte el código y espera a que alguien entre.',
@@ -459,11 +517,12 @@ const es: Messages = {
       { title: 'Reto del día', text: 'Una clave al día, igual para todos, que cambia a medianoche de Lisboa. Solo tienes una partida al día. Al final puedes compartir el resultado: muestra las pistas, nunca los colores.' },
       { title: 'Carrera', text: 'En vez de que uno esconda, el ordenador elige la clave y cada jugador tiene su tablero. Ves en qué intento van los demás y sus últimas pistas, pero no sus colores. Gana quien acierte primero.' },
       { title: 'Tiempo por jugada', text: 'Quien creó la sala puede dar 30 segundos, 1 o 2 minutos a cada jugada. Cuando se acaba el tiempo, los cuatro colores se juegan como están; si falta alguno, pierdes el intento.' },
+      { title: 'Notas', text: 'Pulsa Notas, junto al intento, para pensar antes de jugar. Arrastra los colores a la columna de cada hueco, o a Fuera si ya los has descartado. Desde ahí puedes arrastrarlos a la jugada. Solo tú ves tus notas.' },
     ],
     teamTitle: 'Más de dos jugadores',
     teamText: 'Uno elige y los demás comparten la misma jugada. Solo se envía cuando todos están de acuerdo, y cambiar un color anula las confirmaciones.',
     winTitle: 'Quién gana',
-    winText: 'Quien descubre la clave suma una victoria. Si resiste los doce intentos, la victoria es de quien la eligió. Después se cambian los papeles. La clasificación dura mientras exista la sala.',
+    winText: 'Con dos jugadores, cada ronda tiene dos partidas: cada uno esconde una clave y descubre la del otro. Quien use menos intentos gana 1 punto; con los mismos, nadie puntúa. No descubrirla cuenta como peor que 12. Con más jugadores, la ronda acaba cuando todos han escondido una clave y se suman los intentos. En la carrera, el punto es de quien acierta primero. La clasificación dura mientras exista la sala.',
   },
 };
 
@@ -482,7 +541,7 @@ const fr: Messages = {
   shareText: (c) => `Joue au Mastermind avec moi. Code du salon : ${c}`,
   copied: 'Lien copié',
   leave: 'Quitter le salon',
-  leaveConfirm: 'Quitter le salon ? Tu perds ta place et tes victoires.',
+  leaveConfirm: 'Quitter le salon ? Tu perds ta place et tes points.',
   loading: 'Ouverture du salon…',
   offline: 'Pas de connexion. Nouvel essai…',
   solo: 'Jouer en solo',
@@ -512,7 +571,21 @@ const fr: Messages = {
   changeRules: 'Changer les règles',
   sound: 'Son et vibration',
   ranking: 'Classement',
-  wins: (n) => (n <= 1 ? `${n} victoire` : `${n} victoires`),
+  points: (n) => (n <= 1 ? `${n} point` : `${n} points`),
+  gameTab: 'Jeu',
+  round: (n) => `Manche ${n}`,
+  roundOpen: 'en cours',
+  roundTie: 'égalité',
+  roundHelp: 'Une manche se termine quand tout le monde a caché un code. Qui trouve en moins d’essais gagne 1 point.',
+  roundContinues: (n) => `La manche ${n} se termine quand tout le monde a caché un code.`,
+  roundTied: (n) => `Manche ${n} : égalité, aucun point.`,
+  roundWon: (n, w) => `Manche ${n} : 1 point pour ${w}`,
+  leading: (n, s) => `${n} mène ${s}`,
+  tied: (s) => `Égalité ${s}`,
+  notes: 'Notes',
+  notesFor: (n) => `Notes du trou ${n}`,
+  notesOut: 'Exclues',
+  notesClear: 'Effacer',
   you: 'toi',
   away: 'absent',
   waitingPlayers: 'Partage le code et attends que quelqu’un arrive.',
@@ -582,11 +655,12 @@ const fr: Messages = {
       { title: 'Défi du jour', text: 'Un code par jour, le même pour tout le monde, qui change à minuit à Lisbonne. Tu as une seule partie par jour. À la fin, tu peux partager ton résultat : il montre les indices, jamais les couleurs.' },
       { title: 'Course', text: 'Au lieu qu’un joueur cache, l’ordinateur choisit le code et chacun a son plateau. Tu vois à quel essai en sont les autres et leurs derniers indices, mais pas leurs couleurs. Le premier à trouver gagne.' },
       { title: 'Temps par essai', text: 'La personne qui a créé le salon peut donner 30 secondes, 1 ou 2 minutes par essai. Quand le temps est écoulé, les quatre couleurs sont jouées telles quelles ; s’il en manque une, tu perds l’essai.' },
+      { title: 'Notes', text: 'Appuie sur Notes, à côté de l’essai, pour réfléchir avant de jouer. Glisse les couleurs dans la colonne de chaque trou, ou dans Exclues. De là, tu peux les glisser dans ta proposition. Toi seul·e vois tes notes.' },
     ],
     teamTitle: 'Plus de deux joueurs',
     teamText: 'L’un choisit et les autres partagent la même proposition. Elle part quand tout le monde est d’accord, et changer une couleur annule les confirmations.',
     winTitle: 'Qui gagne',
-    winText: 'Trouver le code rapporte une victoire. S’il résiste aux douze essais, la victoire va à la personne qui l’a choisi. Ensuite, on échange les rôles. Le classement dure aussi longtemps que le salon.',
+    winText: 'À deux, chaque manche compte deux parties : chacun cache un code et trouve celui de l’autre. Qui utilise le moins d’essais gagne 1 point ; à égalité, personne ne marque. Ne pas trouver compte comme pire que 12. À plusieurs, la manche se termine quand tout le monde a caché un code, et les essais s’additionnent. En course, le point va à la première personne qui trouve. Le classement dure aussi longtemps que le salon.',
   },
 };
 
