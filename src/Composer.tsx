@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { COLORS, placeColor, remaining, swapSlots, type Color, type Draft, type Mode } from '../shared/game.js';
-import { IN, OUT, SURE, addNote, emptyNotes, hasSure, removeNote, type Notes } from '../shared/notes.js';
+import { IN, OUT, addNote, emptyNotes, hasSure, isSpot, removeNote, type Notes } from '../shared/notes.js';
 import { play } from './effects.js';
 import { useT } from './i18n.js';
 import { Peg } from './Peg.js';
@@ -49,7 +49,7 @@ export function Composer({ draft, mode, onChange, notes, isOpen = false, onNotes
   const slots = useRef<(HTMLButtonElement | null)[]>([]);
   const zones = useRef<(HTMLDivElement | null)[]>([]);
   const showSure = !!notes && (isOpen || hasSure(notes));
-  const zone = showSure && (isOpen || (writing ?? 0) >= IN) ? writing : null;
+  const zone = showSure && (isOpen || writing !== OUT) ? writing : null;
 
   const change = (next: Draft) => {
     if (next === draft) return;
@@ -134,14 +134,14 @@ export function Composer({ draft, mode, onChange, notes, isOpen = false, onNotes
     if (notes && zone !== null) {
       changeNotes(notes[zone]!.includes(color) ? removeNote(notes, zone, color) : addNote(notes, zone, color));
       // Uma posição certa só leva uma cor: fica feita, e o toque seguinte volta à jogada.
-      if (zone >= SURE) setWriting(null);
+      if (isSpot(zone)) setWriting(null);
       return;
     }
     const free = draft.indexOf(null);
     if (free >= 0) change(placeColor(draft, free, color, mode));
   };
 
-  const zoneName = (i: number) => (i === OUT ? t.notesOut : i === IN ? t.notesIn : i >= SURE ? t.notesSureFor(i - SURE + 1) : t.notesFor(i + 1));
+  const zoneName = (i: number) => (i === OUT ? t.notesOut : i === IN ? t.notesIn : t.notesSureFor(i + 1));
   const noteZone = (i: number) => (
     <div
       key={i}
@@ -154,7 +154,7 @@ export function Composer({ draft, mode, onChange, notes, isOpen = false, onNotes
       data-writing={zone === i || undefined}
     >
       <button type="button" className="note-name" aria-pressed={zone === i} aria-label={zoneName(i)} onClick={() => setWriting(zone === i ? null : i)}>
-        {i === OUT || i === IN ? zoneName(i) : i >= SURE ? i - SURE + 1 : i + 1}
+        {isSpot(i) ? i + 1 : zoneName(i)}
       </button>
       {notes![i]!.map((color) => (
         <button
@@ -190,14 +190,11 @@ export function Composer({ draft, mode, onChange, notes, isOpen = false, onNotes
           </button>
         ))}
       </div>
-      {isOpen && notes && (
-        <div className="notes" role="group" aria-label={t.notes}>{draft.map((_, i) => noteZone(i))}</div>
-      )}
       {showSure && (
         <div className="sure" role="group" aria-label={t.notesSure}>
           <div className="sure-spots">
             <small aria-hidden="true">{t.notesSure}</small>
-            {draft.map((_, i) => noteZone(SURE + i))}
+            {draft.map((_, i) => noteZone(i))}
           </div>
           {noteZone(IN)}
         </div>

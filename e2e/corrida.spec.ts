@@ -57,9 +57,8 @@ test('corrida com tempo cabe num ecrã pequeno', async ({ page, browser }) => {
     await page.getByRole('button', { name: zone, exact: true }).click();
     for (const color of colors) await chip(page, color).click();
   };
-  await write('Notas do buraco 1', ['Azul', 'Verde']);
   await write('Fora', ['Branco', 'Cinzento']);
-  await write('Dentro', ['Rosa', 'Amarelo', 'Laranja']);
+  await write('Dentro', ['Rosa', 'Amarelo', 'Laranja', 'Azul']);
   await write('Certa no buraco 2', ['Vermelho']);
   await expect(page.locator('.board li').first()).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeInViewport({ ratio: 1 });

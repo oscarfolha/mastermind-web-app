@@ -80,13 +80,17 @@ Exemplo: a chave é vermelho, azul, verde, amarelo. Jogas vermelho, verde, branc
 
 Carrega em **Notas**, ao lado do número da tentativa, para pensares antes de jogar. Só tu as vês, e cada jogo começa com notas limpas.
 
-- Há uma coluna por baixo de cada buraco. Arrasta para lá as cores que podem estar nesse sítio.
-- Arrasta para **Fora** as cores que já excluíste. Ficam riscadas em baixo, mas ainda as podes usar.
-- **Dentro:** arrasta para aqui as cores que sabes que estão na chave, mas não sabes onde.
-- **Posição certa:** quatro buracos pequenos, um por posição. Arrasta para lá a cor quando também sabes onde está. Se estava em **Dentro**, muda de sítio.
-- Arrasta de uma nota para um buraco para pôr a cor na jogada. A nota continua lá.
+Os quatro buracos grandes continuam a ser a tua jogada. Por baixo há três zonas, para onde arrastas as cores:
+
+- **Posição certa:** quatro buracos pequenos, um por posição. Usa-os quando sabes a cor e o sítio.
+- **Dentro:** cores que sabes que estão na chave, mas não sabes onde. Quando descobrires o sítio, arrasta a cor para **Posição certa**.
+- **Fora:** cores que já excluíste. Ficam riscadas em baixo, mas ainda as podes usar.
+
+Para as usar:
+
+- Arrasta de uma nota para um buraco grande para pôr a cor na jogada. A nota continua lá.
 - Toca numa nota para a apagar. **Limpar** apaga todas.
-- Sem arrastar: toca no número de uma coluna, num buraco pequeno, em **Dentro** ou em **Fora**, e depois nas cores. Toca outra vez no mesmo sítio para voltares à jogada. Num buraco pequeno não é preciso, porque só leva uma cor.
+- Sem arrastar: toca num buraco pequeno, em **Dentro** ou em **Fora**, e depois na cor. Em **Dentro** e **Fora** podes escolher várias; toca outra vez no nome para voltares à jogada.
 
 As certezas (**Posição certa** e **Dentro**) ficam à vista mesmo depois de fechares as notas.
 
