@@ -1,8 +1,10 @@
 /** Um pedido entra, uma resposta sai. Igual na Vercel, no Vite e nos testes. */
 import { randomInt, randomUUID } from 'node:crypto';
-import type { Action, ApiError, ApiOk } from '../shared/protocol.js';
+import { dayOf } from '../shared/daily.js';
+import { randomCode, type Color } from '../shared/game.js';
+import type { Action, ApiError, ApiOk, Game } from '../shared/protocol.js';
 import {
-  GameError, applyAction, cleanName, commitIfAgreed, createRoom, joinRoom, viewFor, type Player, type Room,
+  GameError, applyAction, beginDaily, cleanName, createRoom, joinRoom, settle, viewFor, type Player, type Room,
 } from './rooms.js';
 import type { Store } from './store.js';
 
@@ -23,7 +25,8 @@ async function update<T>(store: Store, code: string, change: (room: Room) => { s
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const raw = await store.get(keyOf(code));
     if (!raw) throw new GameError('roomNotFound', 404, true);
-    const room = JSON.parse(raw) as Room;
+    // Os valores por omissão cobrem salas gravadas por uma versão anterior da app.
+    const room: Room = { ...createRoom(code), ...(JSON.parse(raw) as Partial<Room>) };
     const { save, value } = change(room);
     // Sala sem ninguém: apaga-se tudo, incluindo o ranking.
     const next = room.players.length > 0 ? JSON.stringify(room) : null;
@@ -34,10 +37,22 @@ async function update<T>(store: Store, code: string, change: (room: Room) => { s
 
 const seat = (room: Room, player: Player, now: number): ApiOk => ({ room: viewFor(room, player, now), token: player.token });
 
-async function create(store: Store, name: string, now: number): Promise<ApiOk> {
+/** A chave de hoje. O primeiro a jogar sorteia-a; não sai da data, para ninguém a poder calcular. */
+async function dailySecret(store: Store, day: string): Promise<Color[]> {
+  const key = `diario:${day}`;
+  const fresh = JSON.stringify(randomCode('pares', randomInt));
+  const secret = (await store.get(key)) ?? ((await store.replace(key, null, fresh)) ? fresh : await store.get(key));
+  if (!secret) throw new GameError('busy', 503);
+  return JSON.parse(secret) as Color[];
+}
+
+async function create(store: Store, name: string, now: number, game: Game = 'chave'): Promise<ApiOk> {
+  const day = dayOf(now);
+  const secret = game === 'diario' ? await dailySecret(store, day) : null;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const room = createRoom(String(randomInt(1_000_000)).padStart(6, '0'));
+    const room = createRoom(String(randomInt(1_000_000)).padStart(6, '0'), game);
     joinRoom(room, name, newIds(), now);
+    if (secret) beginDaily(room, day, secret, now);
     if (await store.replace(keyOf(room.code), null, JSON.stringify(room))) return seat(room, room.players[0]!, now);
   }
   throw new GameError('busy', 503);
@@ -51,9 +66,10 @@ function act(store: Store, code: string, token: unknown, action: Action, now: nu
     const before = room.rev;
     const stale = now - player.lastSeen > PRESENCE_MS;
     if (stale) player.lastSeen = now;
+    // Antes, para um prazo já passado contar; depois, para a ação poder fechar a jogada.
+    settle(room, now);
     applyAction(room, player, action, now);
-    // Alguém pode ter-se ausentado depois de os outros confirmarem.
-    commitIfAgreed(room, now);
+    settle(room, now);
     return {
       save: stale || room.rev !== before,
       value: { room: action.type === 'leave' ? null : viewFor(room, player, now) },
@@ -70,6 +86,8 @@ export async function handle(
     const request = body as Record<string, unknown>;
 
     if (request.type === 'create') return { status: 200, body: await create(store, cleanName(request.name), now) };
+    if (request.type === 'solo') return { status: 200, body: await create(store, 'Solo', now, 'solo') };
+    if (request.type === 'daily') return { status: 200, body: await create(store, 'Solo', now, 'diario') };
     if (request.type === 'join') {
       const name = cleanName(request.name);
       const ids = newIds();

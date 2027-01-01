@@ -22,12 +22,13 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 ## Mapa
 
 - `shared/game.ts`: regras puras (pontuação, repetidas, montar a jogada)
+- `shared/daily.ts`: dia do desafio e texto para partilhar
 - `shared/protocol.ts`: tipos do que viaja entre browser e servidor
 - `server/rooms.ts`: estado da sala, ações e `viewFor` (o que cada jogador pode ver)
 - `server/handler.ts`: pedidos, sessões e gravação. Partilhado pelo container, pelo Vite e pelos testes
 - `server/store.ts`: Redis ou memória
 - `server/main.ts`: servidor do container (app compilada + `/api/room`). `Dockerfile.vercel`: a imagem de produção
-- `src/useRoom.ts`: polling e fila de ações. `src/Composer.tsx`: arrastar. `src/i18n.ts`: todos os textos
+- `src/useRoom.ts`: polling e fila de ações. `src/Composer.tsx`: arrastar. `src/effects.ts`: sons e vibração. `src/i18n.ts`: todos os textos
 - `tests/`: Vitest. `e2e/`: Playwright, sempre telemóvel contra computador. O gesto de arrastar com o dedo só é simulado no Android; no iPhone, confirmar à mão
 
 ## Regras do jogo que enganam
@@ -35,12 +36,17 @@ O CI falha se `src/`, `shared/`, `server/` ou o Dockerfile mudarem sem nenhum do
 - O número **branco** é o total de cores certas, incluindo as bem colocadas. Não é o Mastermind clássico.
 - O **vermelho** é o número de posições certas.
 - `pares` = cada cor até 2 vezes. `unicas` = nunca repete.
+- Há quatro jogos (`Game`): `chave`, `corrida`, `solo` e `diario`. Só em `chave` alguém escolhe a chave; nos outros `setterId` é `null` e a chave é sorteada no servidor.
+- Na `corrida` há um tabuleiro por jogador em `room.boards`; nos outros, um só para todos. Dos rivais só saem as pistas.
+- O `diario` tem a chave guardada em `diario:AAAA-MM-DD` (dia de Lisboa). "Uma vez por dia" é só por browser.
 
 ## Regras do código
 
 - A chave nunca sai do servidor para quem adivinha antes do fim. Tudo o que é enviado passa por `viewFor`.
 - O servidor valida tudo outra vez; a validação no browser é só conforto.
 - Cada gravação compara com o valor lido (`Store.replace`) e repete se outro pedido chegou primeiro.
+- Ninguém conta o tempo no servidor: `settle` aplica o prazo no primeiro pedido que chegar depois dele. Uma ausência longa custa uma tentativa, não todas.
+- Campo novo em `Room`: dá-lhe um valor em `createRoom`, que completa as salas gravadas pela versão anterior.
 - `rev` sobe a cada mudança visível. O browser ignora respostas com `rev` mais antigo.
 - O servidor devolve códigos de erro (`ErrorCode`); o texto vive em `src/i18n.ts`. Um texto novo entra nas 4 línguas, e o TypeScript obriga.
 - Imports relativos terminam em `.js`, mesmo para `.ts`.

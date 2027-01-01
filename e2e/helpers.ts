@@ -1,4 +1,6 @@
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
+import { COLORS, isValidCode, score, type Color, type Mode } from '../shared/game.js';
+import { MESSAGES } from '../src/i18n.js';
 
 /** Guarda um print em screenshots/<projeto>/, que o CI publica no pull request. */
 export async function shot(page: Page, name: string) {
@@ -75,4 +77,32 @@ export async function dragCode(page: Page, colors: string[]) {
 export async function play(page: Page, colors: string[]) {
   await dragCode(page, colors);
   await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+}
+
+const ALL_CODES = COLORS.flatMap((a) => COLORS.flatMap((b) => COLORS.flatMap((c) => COLORS.map((d): Color[] => [a, b, c, d]))));
+
+/** Toca em quatro cores e joga. */
+export async function tapGuess(page: Page, code: Color[]) {
+  for (const color of code) await chip(page, MESSAGES.pt.colors[color]).click();
+  await page.getByRole('button', { name: 'Jogar', exact: true }).click();
+}
+
+/** Descobre a chave só com as pistas do ecrã: cada jogada respeita todas as anteriores. Devolve quantas usou. */
+export async function solve(page: Page, mode: Mode, afterGuess?: (n: number) => Promise<void>): Promise<number> {
+  let candidates = ALL_CODES.filter((c) => isValidCode(c, mode));
+  for (let n = 1; n <= 12; n++) {
+    await expect(page.getByText(`Tentativa ${n} de 12`)).toBeVisible();
+    const code = candidates[Math.floor(candidates.length / 2)]!;
+    await tapGuess(page, code);
+    const row = page.locator('.board li').nth(n - 1);
+    const read = async (label: string) => Number(await row.getByRole('img', { name: label }).innerText());
+    const clues = { colors: await read('Cores certas'), positions: await read('Posições certas') };
+    if (clues.positions === 4) return n;
+    candidates = candidates.filter((c) => {
+      const s = score(c, code);
+      return s.colors === clues.colors && s.positions === clues.positions;
+    });
+    await afterGuess?.(n);
+  }
+  throw new Error('chave por descobrir');
 }

@@ -15,11 +15,14 @@ export type Draft = Slot[];
 export const emptyDraft = (): Draft => Array<Slot>(CODE_LENGTH).fill(null);
 
 export interface Guess {
-  code: Color[];
+  /** Só tem buracos vazios quando o tempo acabou a meio (`missed`). */
+  code: Draft;
   /** Branco: cores certas no total, incluindo as que estão no sítio certo. */
   colors: number;
   /** Vermelho: cores certas no sítio certo. */
   positions: number;
+  /** O tempo acabou sem jogada completa: conta como tentativa, mas não dá pistas. */
+  missed?: boolean;
 }
 
 const count = (slots: readonly Slot[], color: Color) => slots.filter((s) => s === color).length;
@@ -43,6 +46,14 @@ export function isValidDraft(value: unknown, mode: Mode): value is Draft {
 
 export function isValidCode(value: unknown, mode: Mode): value is Color[] {
   return isValidDraft(value, mode) && value.every((s) => s !== null);
+}
+
+/** Uma chave ao acaso, com todas as chaves válidas igualmente prováveis. `randomInt(n)` dá um inteiro de 0 a n-1. */
+export function randomCode(mode: Mode, randomInt: (max: number) => number): Color[] {
+  for (;;) {
+    const code = Array.from({ length: CODE_LENGTH }, () => COLORS[randomInt(COLORS.length)]!);
+    if (isValidCode(code, mode)) return code;
+  }
 }
 
 export const sameDraft = (a: readonly Slot[], b: readonly Slot[]) =>

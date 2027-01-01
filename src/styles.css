@@ -54,10 +54,10 @@ h1:focus { outline: none; }
 /* Topo */
 .top { display: flex; align-items: center; gap: .5rem; padding: .25rem .75rem; }
 .brand { margin-right: auto; color: inherit; font-weight: 600; padding: .5rem 0; text-underline-offset: .25em; text-decoration-color: var(--line); }
-.top select { background: none; border: 0; padding: .6rem .25rem; cursor: pointer; }
+.top select { min-width: 0; background: none; border: 0; padding: .6rem .25rem; cursor: pointer; }
 .top option { background: var(--field); }
-.theme { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; background: none; border: 0; }
-.theme svg { width: 1.25rem; fill: currentColor; }
+.icon { flex: none; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; background: none; border: 0; }
+.icon svg { width: 1.25rem; fill: currentColor; }
 
 /* Botões */
 .primary, .secondary, .quiet { min-height: 2.9rem; border-radius: .75rem; padding: .4rem 1.1rem; font-weight: 650; }
@@ -96,6 +96,8 @@ form label { display: grid; gap: .3rem; font-weight: 600; }
 input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9rem; background: var(--field); border: 1px solid var(--line); border-radius: .75rem; }
 .code-input { font-size: 1.5rem; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .code-input::placeholder { color: var(--muted); opacity: .5; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.pair .secondary { padding-inline: .5rem; line-height: 1.15; }
 .or { color: var(--muted); border-top: 1px solid var(--line); padding-top: .9rem; }
 .form-error { color: var(--danger); font-weight: 600; }
 
@@ -116,6 +118,13 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wins { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+.solo-score { color: var(--muted); }
+.standing { display: grid; gap: .4rem; align-content: start; }
+.rivals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.rivals li { display: flex; align-items: center; gap: .4rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.rivals li > :first-child { font-weight: 650; }
+.rivals .clue { width: 1.25rem; height: 1.25rem; font-size: .8rem; border: 1px solid var(--line); }
+.rivals .clue.positions { border-color: transparent; }
 .board { flex: 1; display: grid; grid-auto-rows: minmax(1.6rem, 1fr); background: var(--board); border-radius: 1rem 1rem 0 0; padding: .4rem .75rem; --peg: 1.5rem; }
 .board li { display: grid; grid-template-columns: 1.5rem 1fr 1.5rem; align-items: center; border-radius: .5rem; padding-inline: .5rem; }
 .board li + li { box-shadow: 0 -1px 0 rgb(255 255 255 / .06); }
@@ -124,16 +133,25 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .clue { width: 1.4rem; height: 1.4rem; display: grid; place-items: center; border-radius: 50%; font-size: .9rem; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
 .clue.colors { background: var(--white); color: #17282d; }
 .clue.positions { background: var(--red); color: #fff; }
+.clue.missed { background: none; color: var(--on-board-muted); }
+.rivals .clue.missed { color: inherit; }
+.board li[data-missed] .peg-row { opacity: .4; }
 
 .panel { display: grid; gap: .6rem; }
 .room:not([data-phase='espera']) .panel { background: var(--board-deep); color: var(--on-board); border-radius: 0 0 1rem 1rem; padding: .6rem .75rem .75rem; margin-top: -.5rem; --action: #ffd21f; --action-text: #1c1a05; --line: #3a626b; --muted: var(--on-board-muted); --field: var(--board); }
 .lead { text-align: center; font-weight: 650; text-wrap: balance; }
+.attempt { display: flex; justify-content: center; gap: .75rem; }
+.countdown { min-width: 2.75rem; padding: 0 .5rem; border-radius: .5rem; background: var(--hole); font-variant-numeric: tabular-nums; }
+.countdown[data-urgent] { background: var(--red); color: #fff; }
+.options { display: grid; gap: .8rem; }
+.change-rules summary { min-height: 2.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
+.change-rules[open] { padding-bottom: .4rem; }
 .waiting { padding: 1.5rem 0; }
 .headline { text-align: center; font-size: 1.5rem; font-weight: 750; letter-spacing: -.01em; line-height: 1.15; }
 .headline[data-won] { color: #ffd21f; }
 .secret { display: flex; align-items: center; justify-content: center; gap: .9rem; --peg: 2rem; }
 
-.modes { border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; min-width: 0; }
+.modes { border: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; min-width: 0; }
 .modes legend { padding: 0; margin-bottom: .3rem; font-size: .9rem; color: var(--muted); }
 .modes label { position: relative; }
 .modes input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
@@ -168,7 +186,7 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
     grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; padding-bottom: 2rem;
   }
   .room-bar { grid-column: 2; }
-  .ranking { grid-column: 2; }
+  .standing { grid-column: 2; }
   .board { grid-column: 1; grid-row: 1 / -1; border-radius: 1rem; --peg: 2rem; }
   .board .peg-row { gap: 1.2rem; }
   .board li { grid-template-columns: 2rem 1fr 2rem; }
@@ -191,7 +209,11 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .example > div { display: grid; gap: .35rem; justify-items: center; }
 .example-guess { display: flex; align-items: center; gap: .8rem; }
 
+.confetti { display: none; }
 @media (prefers-reduced-motion: no-preference) {
+  .confetti { display: block; position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+  .confetti span { position: absolute; top: -3rem; animation: fall linear both; }
+  @keyframes fall { to { transform: translateY(calc(100dvh + 6rem)) rotate(540deg); } }
   .board li[data-played] .clue { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
   @keyframes pop { from { transform: scale(0); } }
 }

@@ -11,9 +11,11 @@ interface Props {
   initialCode: string;
   initialError: ErrorCode | null;
   onEnter: (session: Session) => void;
+  savedDaily: () => Session | null;
+  onDaily: (session: Session) => void;
 }
 
-export function Home({ initialCode, initialError, onEnter }: Props) {
+export function Home({ initialCode, initialError, onEnter, savedDaily, onDaily }: Props) {
   const t = useT();
   const [name, setName] = useState(() => load('name') ?? '');
   const [code, setCode] = useState(initialCode);
@@ -25,12 +27,20 @@ export function Home({ initialCode, initialError, onEnter }: Props) {
     setError(null);
     try {
       const { room, token } = await callApi(request);
-      save('name', name.trim());
-      onEnter({ code: room!.code, token: token! });
+      const session = { code: room!.code, token: token! };
+      if (request.type === 'create' || request.type === 'join') save('name', name.trim());
+      if (request.type === 'daily') onDaily(session);
+      onEnter(session);
     } catch (e) {
       setBusy(false);
       setError(e instanceof RequestError ? e.code : 'unknown');
     }
+  };
+  /** Um desafio por dia: se já o começaste, voltas a ele. */
+  const daily = () => {
+    const session = savedDaily();
+    if (session) onEnter(session);
+    else void enter({ type: 'daily' });
   };
   const join = (e: FormEvent) => {
     e.preventDefault();
@@ -55,6 +65,14 @@ export function Home({ initialCode, initialError, onEnter }: Props) {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="nickname" />
         </label>
         {!initialCode && createButton}
+        {!initialCode && (
+          <div className="pair">
+            <button type="button" className="secondary" disabled={busy} onClick={() => void enter({ type: 'solo' })}>
+              {t.solo}
+            </button>
+            <button type="button" className="secondary" disabled={busy} onClick={daily}>{t.daily}</button>
+          </div>
+        )}
         {!initialCode && <p className="or">{t.haveCode}</p>}
         <label>
           {t.roomCode}

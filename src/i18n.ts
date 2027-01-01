@@ -23,6 +23,32 @@ export interface Messages {
   leaveConfirm: string;
   loading: string;
   offline: string;
+  solo: string;
+  soloIntro: string;
+  soloScore: (wins: number, played: number) => string;
+  soloLeave: string;
+  soloLeaveConfirm: string;
+  again: string;
+  daily: string;
+  dailyIntro: string;
+  dailyTomorrow: string;
+  shareResult: string;
+  resultCopied: string;
+  game: string;
+  games: { chave: string; corrida: string };
+  raceIntro: string;
+  raceAgain: string;
+  wonRace: string;
+  lostRace: (name: string) => string;
+  nobodyCracked: string;
+  outOfTries: string;
+  noGuesses: string;
+  turnTime: string;
+  noLimit: string;
+  timeLeft: string;
+  missed: string;
+  changeRules: string;
+  sound: string;
   ranking: string;
   wins: (n: number) => string;
   you: string;
@@ -63,6 +89,8 @@ export interface Messages {
     exampleRed: string;
     modesTitle: string;
     modesText: string;
+    /** Solo, desafio, corrida e tempo. */
+    more: { title: string; text: string }[];
     teamTitle: string;
     teamText: string;
     winTitle: string;
@@ -88,6 +116,32 @@ const pt: Messages = {
   leaveConfirm: 'Sair da sala? Perdes o teu lugar e as tuas vitórias.',
   loading: 'A abrir a sala…',
   offline: 'Sem ligação. A tentar outra vez…',
+  solo: 'Jogar sozinho',
+  soloIntro: 'O computador esconde a chave. Tens doze tentativas.',
+  soloScore: (w, p) => `Ganhaste ${w} de ${p}`,
+  soloLeave: 'Terminar',
+  soloLeaveConfirm: 'Terminar? Perdes o jogo e o resultado.',
+  again: 'Jogar outra vez',
+  daily: 'Desafio do dia',
+  dailyIntro: 'A mesma chave para toda a gente, só hoje.',
+  dailyTomorrow: 'Amanhã há outro.',
+  shareResult: 'Partilhar resultado',
+  resultCopied: 'Resultado copiado',
+  game: 'Jogo',
+  games: { chave: 'Um esconde', corrida: 'Corrida' },
+  raceIntro: 'O computador esconde uma chave igual para todos. Ganha o primeiro a descobrir.',
+  raceAgain: 'Nova corrida',
+  wonRace: 'Ganhaste a corrida!',
+  lostRace: (n) => `${n} descobriu primeiro`,
+  nobodyCracked: 'Ninguém descobriu a chave',
+  outOfTries: 'Acabaram as tuas tentativas. À espera dos outros…',
+  noGuesses: 'ainda não jogou',
+  turnTime: 'Tempo por jogada',
+  noLimit: 'Sem limite',
+  timeLeft: 'Tempo que falta',
+  missed: 'Tempo esgotado',
+  changeRules: 'Mudar regras',
+  sound: 'Som e vibração',
   ranking: 'Ranking',
   wins: (n) => (n === 1 ? '1 vitória' : `${n} vitórias`),
   you: 'tu',
@@ -154,6 +208,12 @@ const pt: Messages = {
     exampleRed: 'Vermelho 1: só o vermelho está no sítio certo.',
     modesTitle: 'Cores repetidas',
     modesText: 'Quem criou a sala escolhe entre jogos: cada cor pode aparecer até 2 vezes, ou nunca se repete. A regra vale para a chave e para as jogadas.',
+    more: [
+      { title: 'Jogar sozinho', text: 'O computador escolhe a chave ao acaso e tu tentas descobri-la. Não precisas de nome nem de código, e também escolhes se as cores se podem repetir.' },
+      { title: 'Desafio do dia', text: 'Uma chave por dia, igual para toda a gente, que muda à meia-noite de Lisboa. Só tens um jogo por dia. No fim podes partilhar o resultado: mostra as pistas, nunca as cores.' },
+      { title: 'Corrida', text: 'Em vez de um esconder, o computador escolhe a chave e cada jogador tem o seu tabuleiro. Vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. Ganha o primeiro a acertar.' },
+      { title: 'Tempo por jogada', text: 'Quem criou a sala pode dar 30 segundos, 1 ou 2 minutos a cada jogada. Quando o tempo acaba, as quatro cores seguem como estão; se faltar alguma, perdes a tentativa.' },
+    ],
     teamTitle: 'Mais de dois jogadores',
     teamText: 'Um escolhe e os outros partilham a mesma jogada. Só segue quando todos concordam, e mudar uma cor anula as confirmações.',
     winTitle: 'Quem ganha',
@@ -179,6 +239,32 @@ const en: Messages = {
   leaveConfirm: 'Leave the room? You will lose your seat and your wins.',
   loading: 'Opening the room…',
   offline: 'No connection. Trying again…',
+  solo: 'Play solo',
+  soloIntro: 'The computer hides the code. You have twelve tries.',
+  soloScore: (w, p) => `Won ${w} of ${p}`,
+  soloLeave: 'Finish',
+  soloLeaveConfirm: 'Finish? You will lose the game and your score.',
+  again: 'Play again',
+  daily: 'Daily challenge',
+  dailyIntro: 'The same code for everyone, today only.',
+  dailyTomorrow: 'There is a new one tomorrow.',
+  shareResult: 'Share result',
+  resultCopied: 'Result copied',
+  game: 'Game',
+  games: { chave: 'One hides', corrida: 'Race' },
+  raceIntro: 'The computer hides one code for everyone. The first to crack it wins.',
+  raceAgain: 'New race',
+  wonRace: 'You won the race!',
+  lostRace: (n) => `${n} cracked it first`,
+  nobodyCracked: 'Nobody cracked the code',
+  outOfTries: 'You are out of tries. Waiting for the others…',
+  noGuesses: 'no tries yet',
+  turnTime: 'Time per try',
+  noLimit: 'No limit',
+  timeLeft: 'Time left',
+  missed: 'Out of time',
+  changeRules: 'Change rules',
+  sound: 'Sound and vibration',
   ranking: 'Ranking',
   wins: (n) => (n === 1 ? '1 win' : `${n} wins`),
   you: 'you',
@@ -245,6 +331,12 @@ const en: Messages = {
     exampleRed: 'Red 1: only red is in the right place.',
     modesTitle: 'Repeated colours',
     modesText: 'The room creator chooses between games: each colour can appear up to 2 times, or never repeats. The rule applies to the code and to the guesses.',
+    more: [
+      { title: 'Playing solo', text: 'The computer picks a random code and you try to crack it. You need no name or room code, and you still choose whether colours can repeat.' },
+      { title: 'Daily challenge', text: 'One code a day, the same for everyone, changing at midnight in Lisbon. You get one game a day. At the end you can share your result: it shows the clues, never the colours.' },
+      { title: 'Race', text: 'Instead of one player hiding, the computer picks the code and each player has their own board. You can see which try the others are on and their latest clues, but not their colours. The first to crack it wins.' },
+      { title: 'Time per try', text: 'The room creator can allow 30 seconds, 1 or 2 minutes per try. When time runs out, four placed colours are played as they are; if any is missing, you lose the try.' },
+    ],
     teamTitle: 'More than two players',
     teamText: 'One picks and the others share the same guess. It is only played when everyone agrees, and changing a colour clears the agreements.',
     winTitle: 'Who wins',
@@ -270,6 +362,32 @@ const es: Messages = {
   leaveConfirm: '¿Salir de la sala? Pierdes tu sitio y tus victorias.',
   loading: 'Abriendo la sala…',
   offline: 'Sin conexión. Intentándolo de nuevo…',
+  solo: 'Jugar solo',
+  soloIntro: 'El ordenador esconde la clave. Tienes doce intentos.',
+  soloScore: (w, p) => `Has ganado ${w} de ${p}`,
+  soloLeave: 'Terminar',
+  soloLeaveConfirm: '¿Terminar? Pierdes la partida y el resultado.',
+  again: 'Jugar otra vez',
+  daily: 'Reto del día',
+  dailyIntro: 'La misma clave para todos, solo hoy.',
+  dailyTomorrow: 'Mañana habrá otro.',
+  shareResult: 'Compartir resultado',
+  resultCopied: 'Resultado copiado',
+  game: 'Juego',
+  games: { chave: 'Uno esconde', corrida: 'Carrera' },
+  raceIntro: 'El ordenador esconde una clave igual para todos. Gana quien la descubra primero.',
+  raceAgain: 'Nueva carrera',
+  wonRace: '¡Has ganado la carrera!',
+  lostRace: (n) => `${n} la descubrió primero`,
+  nobodyCracked: 'Nadie descubrió la clave',
+  outOfTries: 'Se acabaron tus intentos. Esperando a los demás…',
+  noGuesses: 'aún no ha jugado',
+  turnTime: 'Tiempo por jugada',
+  noLimit: 'Sin límite',
+  timeLeft: 'Tiempo restante',
+  missed: 'Tiempo agotado',
+  changeRules: 'Cambiar reglas',
+  sound: 'Sonido y vibración',
   ranking: 'Clasificación',
   wins: (n) => (n === 1 ? '1 victoria' : `${n} victorias`),
   you: 'tú',
@@ -336,6 +454,12 @@ const es: Messages = {
     exampleRed: 'Rojo 1: solo el rojo está en su sitio.',
     modesTitle: 'Colores repetidos',
     modesText: 'Quien creó la sala elige entre partidas: cada color puede aparecer hasta 2 veces, o nunca se repite. La regla vale para la clave y para las jugadas.',
+    more: [
+      { title: 'Jugar solo', text: 'El ordenador elige una clave al azar y tú intentas descubrirla. No necesitas nombre ni código, y también eliges si los colores se pueden repetir.' },
+      { title: 'Reto del día', text: 'Una clave al día, igual para todos, que cambia a medianoche de Lisboa. Solo tienes una partida al día. Al final puedes compartir el resultado: muestra las pistas, nunca los colores.' },
+      { title: 'Carrera', text: 'En vez de que uno esconda, el ordenador elige la clave y cada jugador tiene su tablero. Ves en qué intento van los demás y sus últimas pistas, pero no sus colores. Gana quien acierte primero.' },
+      { title: 'Tiempo por jugada', text: 'Quien creó la sala puede dar 30 segundos, 1 o 2 minutos a cada jugada. Cuando se acaba el tiempo, los cuatro colores se juegan como están; si falta alguno, pierdes el intento.' },
+    ],
     teamTitle: 'Más de dos jugadores',
     teamText: 'Uno elige y los demás comparten la misma jugada. Solo se envía cuando todos están de acuerdo, y cambiar un color anula las confirmaciones.',
     winTitle: 'Quién gana',
@@ -361,6 +485,32 @@ const fr: Messages = {
   leaveConfirm: 'Quitter le salon ? Tu perds ta place et tes victoires.',
   loading: 'Ouverture du salon…',
   offline: 'Pas de connexion. Nouvel essai…',
+  solo: 'Jouer en solo',
+  soloIntro: 'L’ordinateur cache le code. Tu as douze essais.',
+  soloScore: (w, p) => `${w} gagnées sur ${p}`,
+  soloLeave: 'Terminer',
+  soloLeaveConfirm: 'Terminer ? Tu perds la partie et ton score.',
+  again: 'Rejouer',
+  daily: 'Défi du jour',
+  dailyIntro: 'Le même code pour tout le monde, aujourd’hui seulement.',
+  dailyTomorrow: 'Un nouveau défi arrive demain.',
+  shareResult: 'Partager le résultat',
+  resultCopied: 'Résultat copié',
+  game: 'Jeu',
+  games: { chave: 'L’un cache', corrida: 'Course' },
+  raceIntro: 'L’ordinateur cache un même code pour tous. Le premier à le trouver gagne.',
+  raceAgain: 'Nouvelle course',
+  wonRace: 'Tu as gagné la course !',
+  lostRace: (n) => `${n} a trouvé en premier`,
+  nobodyCracked: 'Personne n’a trouvé le code',
+  outOfTries: 'Tu n’as plus d’essais. On attend les autres…',
+  noGuesses: 'pas encore joué',
+  turnTime: 'Temps par essai',
+  noLimit: 'Sans limite',
+  timeLeft: 'Temps restant',
+  missed: 'Temps écoulé',
+  changeRules: 'Changer les règles',
+  sound: 'Son et vibration',
   ranking: 'Classement',
   wins: (n) => (n <= 1 ? `${n} victoire` : `${n} victoires`),
   you: 'toi',
@@ -427,6 +577,12 @@ const fr: Messages = {
     exampleRed: 'Rouge 1 : seul le rouge est bien placé.',
     modesTitle: 'Couleurs répétées',
     modesText: 'La personne qui a créé le salon choisit entre deux parties : chaque couleur peut apparaître 2 fois au maximum, ou ne se répète jamais. La règle vaut pour le code et pour les essais.',
+    more: [
+      { title: 'Jouer en solo', text: 'L’ordinateur choisit un code au hasard et tu essaies de le trouver. Pas besoin de nom ni de code de salon, et tu choisis aussi si les couleurs peuvent se répéter.' },
+      { title: 'Défi du jour', text: 'Un code par jour, le même pour tout le monde, qui change à minuit à Lisbonne. Tu as une seule partie par jour. À la fin, tu peux partager ton résultat : il montre les indices, jamais les couleurs.' },
+      { title: 'Course', text: 'Au lieu qu’un joueur cache, l’ordinateur choisit le code et chacun a son plateau. Tu vois à quel essai en sont les autres et leurs derniers indices, mais pas leurs couleurs. Le premier à trouver gagne.' },
+      { title: 'Temps par essai', text: 'La personne qui a créé le salon peut donner 30 secondes, 1 ou 2 minutes par essai. Quand le temps est écoulé, les quatre couleurs sont jouées telles quelles ; s’il en manque une, tu perds l’essai.' },
+    ],
     teamTitle: 'Plus de deux joueurs',
     teamText: 'L’un choisit et les autres partagent la même proposition. Elle part quand tout le monde est d’accord, et changer une couleur annule les confirmations.',
     winTitle: 'Qui gagne',
