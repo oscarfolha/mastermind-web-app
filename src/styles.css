@@ -345,13 +345,20 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
   .slot { width: 2.9rem; }
   .hint { display: none; }
   .notes { --pitch: 3.8rem; margin: 0; }
-  .note { width: 1.6rem; height: 1.6rem; }
-  .note-zone { min-height: 2.9rem; }
-  .sure { margin: .2rem 0; }
-  .note-last { margin-bottom: 0; }
+  .note { width: 1.5rem; height: 1.5rem; }
+  .note-zone { min-height: 2.7rem; }
+  .note-name { min-height: 1rem; }
+  .room[data-notes] .board { min-height: 3.9rem; }
+  .top .brand { white-space: nowrap; }
+  .sure, .note-last { margin: 0; }
+  .sure-spots { grid-template-columns: repeat(4, 1.8rem); }
   .sure-spots small { line-height: 1rem; }
-  .note-name { min-height: 1.1rem; }
+  .sure .note-zone { min-height: 1.8rem; }
+  .sure > .note-zone .note-name { min-height: .9rem; }
+  .note-last .note-zone, .note-last .quiet { min-height: 2rem; }
+  .note-last .note-name { min-height: 1.6rem; }
   .composer { display: grid; gap: .5rem; }
+  .composer:has(.sure) { gap: .3rem; }
   .palette { grid-template-columns: repeat(4, 2.75rem); gap: .2rem 1.25rem; }
   .chip { width: 2.75rem; height: 2.75rem; }
   .panel .primary { min-height: 2.6rem; }

@@ -51,8 +51,16 @@ test('corrida com tempo cabe num ecrã pequeno', async ({ page, browser }) => {
   await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeInViewport({ ratio: 1 });
   await shot(page, '14-corrida-pequeno');
 
-  // O pior caso: corrida, com tempo e com as notas abertas.
+  // O pior caso: corrida, com tempo e com as notas abertas e preenchidas.
   await page.getByRole('button', { name: 'Notas', exact: true }).click();
+  const write = async (zone: string, colors: string[]) => {
+    await page.getByRole('button', { name: zone, exact: true }).click();
+    for (const color of colors) await chip(page, color).click();
+  };
+  await write('Notas do buraco 1', ['Azul', 'Verde']);
+  await write('Fora', ['Branco', 'Cinzento']);
+  await write('Dentro', ['Rosa', 'Amarelo', 'Laranja']);
+  await write('Certa no buraco 2', ['Vermelho']);
   await expect(page.locator('.board li').first()).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
