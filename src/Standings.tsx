@@ -2,6 +2,7 @@ import { MAX_GUESSES } from '../shared/game.js';
 import { pointsToWin, type PlayerView, type RoomGame, type RoomView, type RoundView } from '../shared/protocol.js';
 import { wasDecidedByTime } from '../shared/rounds.js';
 import { clock, useT } from './i18n.js';
+import { useProfile } from './useProfile.js';
 
 /** O resultado de um contra um, do teu lado primeiro; null com mais jogadores. */
 export function duelScore(room: RoomView) {
@@ -88,6 +89,13 @@ function StatsTable({ players }: { players: PlayerView[] }) {
   );
 }
 
+/** O resultado entre os dois em todas as salas, não só nesta. */
+function Lifetime({ you, other }: { you: PlayerView; other: PlayerView }) {
+  const t = useT();
+  const record = useProfile(`${you.wins}-${other.wins}-${you.stats.games}-${other.stats.games}`, 500)?.rivals.find((r) => r.id === other.profile);
+  return record ? <p className="standings-help">{t.lifetime(you.name, `${record.won}-${record.lost}`, other.name)}</p> : null;
+}
+
 /** Quem vai à frente, os pontos e as rondas, da mais recente para a mais antiga. */
 export function Standings({ room }: { room: RoomView }) {
   const t = useT();
@@ -103,6 +111,7 @@ export function Standings({ room }: { room: RoomView }) {
   return (
     <section className="standings">
       {(duel || champion) && <p className="headline">{headline()}</p>}
+      {duel?.other.profile && <Lifetime you={duel.you} other={duel.other} />}
       {room.bestOf > 0 && !champion && <p className="standings-help">{t.seriesHelp(pointsToWin(room.bestOf))}</p>}
       <Ranking room={room} />
       {room.rounds.length === 0

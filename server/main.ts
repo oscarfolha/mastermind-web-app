@@ -14,7 +14,7 @@ const store = storeFromEnv(process.env) ?? (process.env.VERCEL ? null : memorySt
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
 };
 
 /** Tudo em memória ao arrancar: são poucos ficheiros, e nenhum pedido chega ao disco. */

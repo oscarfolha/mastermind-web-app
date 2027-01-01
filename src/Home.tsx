@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
+import { dailyStreak } from '../shared/profile.js';
 import type { ApiRequest, ErrorCode } from '../shared/protocol.js';
 import { RequestError, callApi } from './api.js';
 import { useT } from './i18n.js';
+import { Install } from './Install.js';
 import { PegRow } from './Peg.js';
 import { load, save } from './storage.js';
+import { ensureKey, useProfile, useToday } from './useProfile.js';
 import type { Session } from './useRoom.js';
 
 interface Props {
@@ -19,6 +22,8 @@ export function Home({ initialCode, initialError, onEnter, savedDaily, onDaily }
   const t = useT();
   const [name, setName] = useState(() => load('name') ?? '');
   const [code, setCode] = useState(initialCode);
+  const profile = useProfile();
+  const streak = dailyStreak(profile?.days ?? {}, useToday()).current;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorCode | 'offline' | null>(initialError);
 
@@ -40,14 +45,14 @@ export function Home({ initialCode, initialError, onEnter, savedDaily, onDaily }
   const daily = () => {
     const session = savedDaily();
     if (session) onEnter(session);
-    else void enter({ type: 'daily' });
+    else void enter({ type: 'daily', key: ensureKey() });
   };
   const join = (e: FormEvent) => {
     e.preventDefault();
-    void enter({ type: 'join', code, name });
+    void enter({ type: 'join', code, name, key: ensureKey() });
   };
   const createButton = (
-    <button type="button" className={initialCode ? 'quiet' : 'primary'} disabled={busy} onClick={() => void enter({ type: 'create', name })}>
+    <button type="button" className={initialCode ? 'quiet' : 'primary'} disabled={busy} onClick={() => void enter({ type: 'create', name, key: ensureKey() })}>
       {t.create}
     </button>
   );
@@ -91,6 +96,10 @@ export function Home({ initialCode, initialError, onEnter, savedDaily, onDaily }
         {initialCode && createButton}
         {error && <p className="form-error" role="alert">{error === 'offline' ? t.offline : t.errors[error]}</p>}
       </form>
+      <div className="home-more">
+        <a href="#perfil">{t.history}{streak > 0 && <span> 🔥 {t.days(streak)}</span>}</a>
+        <Install />
+      </div>
     </main>
   );
 }

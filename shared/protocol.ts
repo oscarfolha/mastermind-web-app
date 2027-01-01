@@ -1,5 +1,6 @@
 /** O que viaja entre o browser e o servidor. */
 import type { Color, Draft, Guess, Mode } from './game.js';
+import type { ProfileView } from './profile.js';
 
 /**
  * chave: um jogador esconde, os outros adivinham juntos.
@@ -24,6 +25,19 @@ export const BEST_OF = [0, 3, 5] as const;
 export type BestOf = (typeof BEST_OF)[number];
 /** Pontos que fazem um campeão. */
 export const pointsToWin = (bestOf: BestOf) => Math.ceil(bestOf / 2);
+
+/** Enviam-se pelo nome; o emoji é só o desenho. */
+export const REACTIONS = { riso: '😂', susto: '😱', fogo: '🔥', palmas: '👏', pensar: '🤔', choro: '😭' } as const;
+export type Reaction = keyof typeof REACTIONS;
+/** Entre duas reações da mesma pessoa. */
+export const REACTION_PAUSE_MS = 1000;
+
+export interface ReactionView {
+  /** Sobe sempre na mesma sala: o browser mostra só as que ainda não viu. */
+  n: number;
+  playerId: string;
+  reaction: Reaction;
+}
 
 export interface Options {
   game: RoomGame;
@@ -52,6 +66,8 @@ export interface PlayerView {
   /** Rondas ganhas neste campeonato; a solo, jogos ganhos. */
   wins: number;
   online: boolean;
+  /** Identifica a pessoa no histórico dos outros; null se joga sem código pessoal. */
+  profile: string | null;
   stats: Stats;
 }
 
@@ -113,6 +129,8 @@ export interface RoomView {
   winners: string[];
   /** As últimas rondas, da mais antiga para a mais recente. */
   rounds: RoundView[];
+  /** As dos últimos segundos. */
+  reactions: ReactionView[];
 }
 
 export type Action =
@@ -122,26 +140,31 @@ export type Action =
   | { type: 'secret'; code: Color[] }
   | { type: 'draft'; draft: Draft }
   | { type: 'confirm'; code: Color[] }
+  | { type: 'react'; reaction: Reaction }
   | { type: 'leave' };
 
 export type ApiRequest =
-  | { type: 'create'; name: string }
+  | { type: 'create'; name: string; key?: string }
   | { type: 'solo' }
-  | { type: 'daily' }
-  | { type: 'join'; code: string; name: string }
+  | { type: 'daily'; key?: string }
+  | { type: 'join'; code: string; name: string; key?: string }
+  | { type: 'profile'; key: string }
+  | { type: 'forget'; key: string }
   | (Action & { room: string; token: string });
 
 export interface ApiOk {
   room: RoomView | null;
   /** Só ao criar ou entrar. */
   token?: string;
+  /** Só em `profile`; null se ainda não há nada guardado com esse código. */
+  profile?: ProfileView | null;
 }
 
 /** O servidor só envia códigos; o texto de cada um está em src/i18n.ts, em todas as línguas. */
 export type ErrorCode =
   | 'nameRequired' | 'nameTooLong' | 'nameTaken' | 'badRoomCode' | 'roomNotFound' | 'roomFull' | 'notInRoom'
   | 'hostOnly' | 'betweenGames' | 'gameFixed' | 'needPlayers' | 'notYourTurn' | 'breaksRules' | 'draftChanged'
-  | 'badRequest' | 'busy' | 'noDatabase' | 'unknown';
+  | 'badKey' | 'badRequest' | 'busy' | 'noDatabase' | 'unknown';
 
 export interface ApiError {
   error: ErrorCode;

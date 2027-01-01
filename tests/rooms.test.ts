@@ -477,3 +477,20 @@ describe('vários a adivinhar', () => {
     expect((await sync(eva)).setterId).toBe(rui.id);
   });
 });
+
+describe('reações', () => {
+  it('chegam a todos, uma por segundo, e desaparecem', async () => {
+    const { ana, rui } = await duel();
+    await act(rui, { type: 'react', reaction: 'fogo' });
+    await act(rui, { type: 'react', reaction: 'riso' });
+    expect((await sync(ana)).reactions).toEqual([{ n: 1, playerId: rui.id, reaction: 'fogo' }]);
+    now += 1000;
+    await act(rui, { type: 'react', reaction: 'riso' });
+    expect((await sync(ana)).reactions.map((r) => r.n)).toEqual([1, 2]);
+    now += 11_000;
+    expect((await sync(ana)).reactions).toEqual([]);
+    await act(ana, { type: 'react', reaction: 'choro' });
+    expect((await sync(rui)).reactions.map((r) => r.n)).toEqual([3]);
+    expect((await act(ana, { type: 'react', reaction: 'toString' as 'riso' })).error).toBe('badRequest');
+  });
+});
