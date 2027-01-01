@@ -14,10 +14,13 @@ Dá para misturar telemóveis e computadores na mesma sala, até 8 jogadores.
 
 Quem criou a sala escolhe, antes de cada jogo:
 
-- **Até 2 iguais:** cada cor pode aparecer até duas vezes.
-- **Nunca repete:** as quatro cores são todas diferentes.
+- **Jogo:** em **Um esconde**, um jogador escolhe a chave e os outros adivinham. Em **Corrida**, jogam todos contra a mesma chave (ver [Corrida](#corrida)).
+- **Cores:** com **Até 2 iguais**, cada cor pode aparecer até duas vezes. Com **Nunca repete**, as quatro são diferentes. Vale para a chave e para as jogadas.
+- **Tempo por jogada:** sem limite, 30 segundos, 1 ou 2 minutos. Quando o tempo acaba, as quatro cores seguem como estão. Se faltar alguma, perdes a tentativa.
 
-A regra vale para a chave e para as jogadas.
+No fim de um jogo, **Mudar regras** mostra as mesmas opções.
+
+<img src="images/12-opcoes.png" width="240" alt="Opções da sala">
 
 ## Jogar
 
@@ -47,9 +50,25 @@ Quem descobre a chave ganha uma vitória. Se a chave resistir às doze tentativa
 
 O ranking conta as vitórias da sala. Quando todos saem, a sala é apagada com o ranking. O mesmo acontece após 24 horas sem ninguém.
 
+## Corrida
+
+O computador esconde uma chave igual para todos e cada jogador tem o seu tabuleiro. Por cima do teu vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. O primeiro a acertar ganha a vitória. Se ninguém acertar, ninguém ganha.
+
+Quem gastar as doze tentativas espera pelos outros.
+
+<img src="images/13-corrida.png" width="240" alt="Corrida">
+
+## Desafio do dia
+
+Uma chave por dia, igual para toda a gente, com a regra **Até 2 iguais**. Muda à meia-noite de Lisboa e só se joga uma vez por dia em cada browser. Podes sair a meio e voltar mais tarde, carregando outra vez em **Desafio do dia**.
+
+No fim, **Partilhar resultado** envia as tuas pistas sem mostrar as cores, para não estragar o jogo aos outros.
+
+<img src="images/11-desafio.png" width="240" alt="Desafio do dia">
+
 ## Jogar sozinho
 
-Carrega em **Jogar sozinho** no ecrã de entrada. Não precisas de nome nem de código. Escolhe se as cores se podem repetir e carrega em **Começar jogo**: o computador esconde uma chave ao acaso e tens doze tentativas.
+Carrega em **Jogar sozinho** no ecrã de entrada. Não precisas de nome nem de código. Escolhe as cores e o tempo, e carrega em **Começar jogo**: o computador esconde uma chave ao acaso e tens doze tentativas.
 
 No topo vês quantos jogos ganhaste. Se fechares a página sem querer, volta a abrir o mesmo endereço no mesmo browser e continuas onde estavas. **Terminar** apaga o jogo e o resultado.
 
@@ -59,9 +78,9 @@ No topo vês quantos jogos ganhaste. Se fechares a página sem querer, volta a a
 
 Um escolhe e os outros partilham a mesma jogada, que todos podem mudar. Só é enviada quando todos carregam em **Concordo**. Mudar uma cor anula as confirmações. Quem estiver ausente não conta.
 
-## Língua e aspeto
+## Língua, aspeto e som
 
-No topo escolhes português, inglês, espanhol ou francês, e o modo claro ou escuro. A app lembra-se da escolha.
+No topo escolhes português, inglês, espanhol ou francês, o modo claro ou escuro, e se queres som e vibração. A app lembra-se da escolha. No iPhone não há vibração, e o som pode não tocar com o telemóvel em silêncio.
 
 ## Problemas
 

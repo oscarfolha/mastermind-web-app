@@ -1,9 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { COLORS, isValidCode, score, type Color } from '../shared/game.js';
-import { MESSAGES } from '../src/i18n.js';
-import { chip, shot } from './helpers.js';
-
-const ALL = COLORS.flatMap((a) => COLORS.flatMap((b) => COLORS.flatMap((c) => COLORS.map((d): Color[] => [a, b, c, d]))));
+import { shot, solve } from './helpers.js';
 
 test('sozinho: resolver a chave só com as pistas, recarregar e jogar outra vez', async ({ page }) => {
   await page.goto('/');
@@ -11,27 +7,12 @@ test('sozinho: resolver a chave só com as pistas, recarregar e jogar outra vez'
   await page.getByRole('radio', { name: 'Nunca repete' }).click();
   await expect(page.getByRole('radio', { name: 'Nunca repete' })).toBeChecked();
   await page.getByRole('button', { name: 'Começar jogo' }).click();
-
-  // Cada jogada é compatível com todas as pistas já dadas, por isso chega sempre à chave.
-  let candidates = ALL.filter((c) => isValidCode(c, 'unicas'));
-  for (let n = 0; n < 12; n++) {
-    await expect(page.getByText(`Tentativa ${n + 1} de 12`)).toBeVisible();
-    const code = candidates[Math.floor(candidates.length / 2)]!;
-    for (const color of code) await chip(page, MESSAGES.pt.colors[color]).click();
-    if (n === 1) await shot(page, '10-sozinho');
-    await page.getByRole('button', { name: 'Jogar', exact: true }).click();
-
-    const row = page.locator('.board li').nth(n);
-    const read = async (label: string) => Number(await row.getByRole('img', { name: label }).innerText());
-    const clues = { colors: await read('Cores certas'), positions: await read('Posições certas') };
-    if (clues.positions === 4) break;
-    candidates = candidates.filter((c) => {
-      const s = score(c, code);
-      return s.colors === clues.colors && s.positions === clues.positions;
-    });
-    if (n === 0) await page.reload();
-  }
+  await solve(page, 'unicas', async (n) => {
+    if (n === 1) await page.reload();
+    if (n === 2) await shot(page, '10-sozinho');
+  });
   await expect(page.getByText('Descobriste a chave!')).toBeVisible();
+  await expect(page.locator('.confetti')).toBeVisible();
   await expect(page.getByText('Ganhaste 1 de 1')).toBeVisible();
   await page.getByRole('button', { name: 'Jogar outra vez' }).click();
   await expect(page.getByText('Tentativa 1 de 12')).toBeVisible();
@@ -39,4 +20,35 @@ test('sozinho: resolver a chave só com as pistas, recarregar e jogar outra vez'
   page.on('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Terminar' }).click();
   await expect(page.getByRole('button', { name: 'Criar sala' })).toBeVisible();
+});
+
+test('desafio do dia: joga-se uma vez e partilha-se sem mostrar as cores', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.share = (data) => {
+      document.documentElement.dataset.shared = data?.text;
+      return Promise.resolve();
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Desafio do dia' }).click();
+  const tries = await solve(page, 'pares');
+  await expect(page.getByText('Descobriste a chave!')).toBeVisible();
+  await page.getByRole('button', { name: 'Partilhar resultado' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-shared', new RegExp(`^Mastermind · Desafio do dia #\\d+ ${tries}/12\\n(⚪\\d 🔴\\d\\n?){${tries}}$`));
+  await shot(page, '11-desafio');
+
+  // Voltar ao desafio no mesmo dia mostra o resultado, não um jogo novo.
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByRole('button', { name: 'Desafio do dia' }).click();
+  await expect(page.getByText('Descobriste a chave!')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Jogar outra vez' })).toBeHidden();
+});
+
+test('o som pode ser desligado e fica assim', async ({ page }) => {
+  await page.goto('/');
+  const sound = page.getByRole('button', { name: 'Som e vibração' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.click();
+  await page.reload();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
 });

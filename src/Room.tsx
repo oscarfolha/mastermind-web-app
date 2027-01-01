@@ -1,10 +1,15 @@
-import { useState } from 'react';
-import { MAX_GUESSES, emptyDraft, isValidCode, type Draft, type Mode } from '../shared/game.js';
-import type { ErrorCode, RoomView } from '../shared/protocol.js';
+import { useEffect, useRef, useState } from 'react';
+import { dayNumber, resultText } from '../shared/daily.js';
+import { MAX_GUESSES, emptyDraft, isValidCode, type Draft } from '../shared/game.js';
+import { TURN_SECONDS, type ErrorCode, type Options, type RoomView } from '../shared/protocol.js';
 import { Composer } from './Composer.js';
+import { Confetti } from './Confetti.js';
+import { play } from './effects.js';
 import { useT } from './i18n.js';
 import { Clue, PegRow } from './Peg.js';
 import { useRoom, type Session } from './useRoom.js';
+
+const nameIn = (room: RoomView, id: string | null | undefined) => room.players.find((p) => p.id === id)?.name ?? '';
 
 function Ranking({ room }: { room: RoomView }) {
   const t = useT();
@@ -36,6 +41,27 @@ function SoloScore({ room }: { room: RoomView }) {
   return <p className="solo-score">{t.soloScore(room.players[0]?.wins ?? 0, played)}</p>;
 }
 
+/** Numa corrida: em que tentativa vai cada adversário, e as últimas pistas que teve. */
+function Rivals({ room }: { room: RoomView }) {
+  const t = useT();
+  return (
+    <ul className="rivals">
+      {room.rivals.map(({ id, clues }) => {
+        const last = clues.at(-1);
+        return (
+          <li key={id}>
+            <span>{nameIn(room, id)}</span>
+            <span>{clues.length}/{MAX_GUESSES}</span>
+            {last && <Clue kind="colors" value={last.colors} missed={last.missed} />}
+            {last && !last.missed && <Clue kind="positions" value={last.positions} />}
+            {!last && <small>{t.noGuesses}</small>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Board({ room, draft }: { room: RoomView; draft: Draft }) {
   const t = useT();
   const current = room.phase === 'adivinhar' ? room.guesses.length : -1;
@@ -44,10 +70,10 @@ function Board({ room, draft }: { room: RoomView; draft: Draft }) {
       {Array.from({ length: MAX_GUESSES }, (_, i) => {
         const guess = room.guesses[i];
         return (
-          <li key={i} data-current={i === current || undefined} data-played={guess ? true : undefined}>
-            <Clue kind="colors" value={guess?.colors ?? null} />
+          <li key={i} data-current={i === current || undefined} data-played={guess ? true : undefined} data-missed={guess?.missed}>
+            <Clue kind="colors" value={guess?.colors ?? null} missed={guess?.missed} />
             <PegRow slots={guess?.code ?? (i === current ? draft : emptyDraft())} />
-            <Clue kind="positions" value={guess?.positions ?? null} />
+            <Clue kind="positions" value={guess?.positions ?? null} missed={guess?.missed} />
           </li>
         );
       })}
@@ -55,72 +81,164 @@ function Board({ room, draft }: { room: RoomView; draft: Draft }) {
   );
 }
 
-function ModePicker({ room, onChange }: { room: RoomView; onChange: (mode: Mode) => void }) {
-  const t = useT();
-  const isHost = room.you === room.hostId;
+function Choice<T extends string | number>({ name, legend, value, options, disabled, onChange }: {
+  name: string; legend: string; value: T; options: readonly (readonly [T, string])[]; disabled: boolean; onChange: (value: T) => void;
+}) {
   return (
-    <fieldset className="modes" disabled={!isHost}>
-      <legend>{t.repeats}</legend>
-      {(['pares', 'unicas'] as const).map((mode) => (
-        <label key={mode}>
-          <input type="radio" name="mode" checked={room.mode === mode} onChange={() => onChange(mode)} />
-          <span>{t.modes[mode]}</span>
+    <fieldset className="modes" disabled={disabled}>
+      <legend>{legend}</legend>
+      {options.map(([option, label]) => (
+        <label key={option}>
+          <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+          <span>{label}</span>
         </label>
       ))}
     </fieldset>
   );
 }
 
+function OptionsPicker({ room, onChange }: { room: RoomView; onChange: (options: Partial<Options>) => void }) {
+  const t = useT();
+  const disabled = room.you !== room.hostId;
+  return (
+    <div className="options">
+      {room.game !== 'solo' && (
+        <Choice
+          name="game" legend={t.game} disabled={disabled} value={room.game === 'corrida' ? 'corrida' : 'chave'}
+          options={[['chave', t.games.chave], ['corrida', t.games.corrida]]}
+          onChange={(game) => onChange({ game })}
+        />
+      )}
+      <Choice
+        name="mode" legend={t.repeats} disabled={disabled} value={room.mode}
+        options={[['pares', t.modes.pares], ['unicas', t.modes.unicas]]}
+        onChange={(mode) => onChange({ mode })}
+      />
+      <Choice
+        name="turn" legend={t.turnTime} disabled={disabled} value={room.turnSeconds}
+        options={TURN_SECONDS.map((s) => [s, s === 0 ? t.noLimit : s < 60 ? `${s} s` : `${s / 60} min`] as const)}
+        onChange={(turnSeconds) => onChange({ turnSeconds })}
+      />
+    </div>
+  );
+}
+
+/** Mostra o tempo e, quando acaba, vai saber o que o servidor decidiu. */
+function Countdown({ endsAt, onEnd }: { endsAt: number; onEnd: () => void }) {
+  const t = useT();
+  const [now, setNow] = useState(Date.now);
+  const end = useRef(onEnd);
+  useEffect(() => {
+    end.current = onEnd;
+  });
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 250);
+    // A folga cobre a que o servidor dá às jogadas do último segundo.
+    const done = setTimeout(() => end.current(), Math.max(0, endsAt - Date.now()) + 1300);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(done);
+    };
+  }, [endsAt]);
+  const seconds = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  return (
+    <span className="countdown" role="timer" aria-label={t.timeLeft} data-urgent={seconds <= 10 || undefined}>
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </span>
+  );
+}
+
+/** Toca quando algo muda, nunca ao abrir a página. */
+function useGameSounds(room: RoomView | null) {
+  const previous = useRef<RoomView | null>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = room;
+    if (!room || !before || before.rev === room.rev) return;
+    const isSetter = room.setterId === room.you;
+    if (room.phase === 'fim' && before.phase !== 'fim') play(room.winners.includes(room.you) ? 'win' : 'lose');
+    else if (room.phase !== before.phase && (room.phase === 'escolher' ? isSetter : room.phase === 'adivinhar' && !isSetter)) play('turn');
+    else if (room.guesses.length > before.guesses.length) play('clue');
+  }, [room]);
+}
+
+async function shareOrCopy(data: { text: string; url: string }): Promise<'shared' | 'copied' | 'cancelled'> {
+  try {
+    if (navigator.share) {
+      await navigator.share(data);
+      return 'shared';
+    }
+    await navigator.clipboard.writeText(`${data.text}\n${data.url}`);
+    return 'copied';
+  } catch {
+    return 'cancelled';
+  }
+}
+
 export function Room({ session, onGone }: { session: Session; onGone: (error: ErrorCode | null) => void }) {
   const t = useT();
-  const { room, draft, offline, error, send, setDraft } = useRoom(session, onGone);
+  const { room, endsAt, sync, draft, offline, error, send, setDraft } = useRoom(session, onGone);
   /** A chave que estou a montar só sai do browser quando a escondo. */
   const [secret, setSecret] = useState<Draft>(emptyDraft);
   const [copied, setCopied] = useState(false);
+  useGameSounds(room);
 
   if (!room || !draft) return <p className="loading" role="status">{offline ? t.offline : t.loading}</p>;
 
-  const canStart = room.solo || room.players.length >= 2;
+  const isDaily = room.game === 'diario';
+  const isAlone = room.game === 'solo' || isDaily;
+  const canStart = isAlone || room.players.length >= 2;
   const isSetter = room.setterId === room.you;
-  const nameOf = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? '';
   const guessers = room.players.filter((p) => p.id !== room.setterId);
+  const isTeam = room.game === 'chave' && guessers.length > 1;
+  const won = room.winners.includes(room.you);
+  const dailyTitle = room.day ? `${t.daily} #${dayNumber(room.day)}` : '';
+  const needsReset = secret.some(Boolean) && !(room.phase === 'escolher' && isSetter);
+  if (needsReset) setSecret(emptyDraft());
 
-  const share = async () => {
-    const url = `${location.origin}/?sala=${room.code}`;
-    const text = t.shareText(room.code);
-    try {
-      if (navigator.share) return await navigator.share({ text, url });
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      // Partilha cancelada: o código continua visível.
+  const share = async (text: string, url: string) => {
+    if ((await shareOrCopy({ text, url })) !== 'copied') return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+  const start = () => void send({ type: 'start' });
+  const setOptions = (options: Partial<Options>) => void send({ type: 'options', options });
+
+  const exit = () => {
+    // O desafio fica guardado: podes voltar a ele até ao fim do dia.
+    if (isDaily) onGone(null);
+    else if (window.confirm(isAlone ? t.soloLeaveConfirm : t.leaveConfirm)) void send({ type: 'leave' });
+  };
+
+  const headline = () => {
+    if (room.game === 'corrida') {
+      if (won) return t.wonRace;
+      return room.winners.length > 0 ? t.lostRace(nameIn(room, room.winners[0])) : t.nobodyCracked;
     }
+    if (isSetter) return won ? t.resisted : t.crackedByOthers;
+    return won ? t.cracked : t.notCracked;
   };
 
-  const hideSecret = async () => {
-    if (!isValidCode(secret, room.mode)) return;
-    await send({ type: 'secret', code: secret });
-    setSecret(emptyDraft());
+  const startLabel = () => {
+    if (isAlone) return t.again;
+    if (room.game === 'corrida') return t.raceAgain;
+    return room.nextSetterId === room.you ? t.nextYou : t.next(nameIn(room, room.nextSetterId));
   };
 
-  const play = () => {
-    if (isValidCode(draft, room.mode)) void send({ type: 'confirm', code: draft });
+  const lobbyText = () => {
+    if (isAlone) return t.soloIntro;
+    if (!canStart) return t.waitingPlayers;
+    return room.game === 'corrida' ? t.raceIntro : t.waitingStart(nameIn(room, room.nextSetterId));
   };
-
-  const won = (room.result === 'resistiu') === isSetter;
-  const headline = { true: { true: t.resisted, false: t.crackedByOthers }, false: { true: t.cracked, false: t.notCracked } } as const;
 
   const panel = () => {
     switch (room.phase) {
       case 'espera':
         return (
           <>
-            <p className="lead">{room.solo ? t.soloIntro : room.players.length < 2 ? t.waitingPlayers : t.waitingStart(nameOf(room.nextSetterId))}</p>
-            <ModePicker room={room} onChange={(mode) => void send({ type: 'mode', mode })} />
-            <button className="primary" disabled={!canStart} onClick={() => void send({ type: 'start' })}>
-              {t.start}
-            </button>
+            <p className="lead">{lobbyText()}</p>
+            <OptionsPicker room={room} onChange={setOptions} />
+            <button className="primary" disabled={!canStart} onClick={start}>{t.start}</button>
           </>
         );
       case 'escolher':
@@ -128,17 +246,24 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
           <>
             <p className="lead">{t.chooseSecret}</p>
             <Composer draft={secret} mode={room.mode} onChange={setSecret} />
-            <button className="primary" disabled={!isValidCode(secret, room.mode)} onClick={() => void hideSecret()}>
+            <button
+              className="primary" disabled={!isValidCode(secret, room.mode)}
+              onClick={() => isValidCode(secret, room.mode) && void send({ type: 'secret', code: secret })}
+            >
               {t.setSecret}
             </button>
           </>
         ) : (
-          <p className="lead waiting" role="status">{t.otherChooses(nameOf(room.setterId))}</p>
+          <p className="lead waiting" role="status">{t.otherChooses(nameIn(room, room.setterId))}</p>
         );
       case 'adivinhar':
+        if (room.guesses.length >= MAX_GUESSES) return <p className="lead waiting" role="status">{t.outOfTries}</p>;
         return (
           <>
-            <p className="lead" role="status">{t.attempt(room.guesses.length + 1, MAX_GUESSES)}</p>
+            <div className="lead attempt">
+              <span role="status">{t.attempt(room.guesses.length + 1, MAX_GUESSES)}</span>
+              {endsAt !== null && <Countdown endsAt={endsAt} onEnd={() => void sync()} />}
+            </div>
             {isSetter ? (
               <div className="secret">
                 <span>{t.yourSecret}</span>
@@ -150,9 +275,9 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
                 <button
                   className="primary"
                   disabled={!isValidCode(draft, room.mode) || room.confirms.includes(room.you)}
-                  onClick={play}
+                  onClick={() => isValidCode(draft, room.mode) && void send({ type: 'confirm', code: draft })}
                 >
-                  {guessers.length > 1 ? t.agree(room.confirms.length, guessers.length) : t.submit}
+                  {isTeam ? t.agree(room.confirms.length, guessers.length) : t.submit}
                 </button>
               </>
             )}
@@ -161,15 +286,27 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
       case 'fim':
         return (
           <>
-            <p className="headline" role="status" data-won={won || undefined}>{headline[`${isSetter}`][`${won}`]}</p>
+            <p className="headline" role="status" data-won={won || undefined}>{headline()}</p>
             <div className="secret">
               <span>{t.secretWas}</span>
               <PegRow slots={room.secret ?? emptyDraft()} label={t.secretWas} />
             </div>
-            <ModePicker room={room} onChange={(mode) => void send({ type: 'mode', mode })} />
-            <button className="primary" disabled={!canStart} onClick={() => void send({ type: 'start' })}>
-              {room.solo ? t.again : room.nextSetterId === room.you ? t.nextYou : t.next(nameOf(room.nextSetterId))}
-            </button>
+            {isDaily ? (
+              <>
+                <button className="primary" onClick={() => void share(resultText(`Mastermind · ${dailyTitle}`, room.guesses), location.origin)}>
+                  {copied ? t.resultCopied : t.shareResult}
+                </button>
+                <p className="hint">{t.dailyTomorrow}</p>
+              </>
+            ) : (
+              <>
+                <details className="change-rules">
+                  <summary>{t.changeRules}</summary>
+                  <OptionsPicker room={room} onChange={setOptions} />
+                </details>
+                <button className="primary" disabled={!canStart} onClick={start}>{startLabel()}</button>
+              </>
+            )}
           </>
         );
     }
@@ -177,20 +314,25 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
 
   return (
     <main className="room" data-phase={room.phase}>
+      {room.phase === 'fim' && won && <Confetti />}
       <div className="room-bar">
-        {room.solo ? (
-          <strong>{t.solo}</strong>
+        {isAlone ? (
+          <strong>{isDaily ? dailyTitle : t.solo}</strong>
         ) : (
-          <button className="code" onClick={() => void share()} aria-label={`${t.share}: ${room.code}`}>
+          <button
+            className="code" aria-label={`${t.share}: ${room.code}`}
+            onClick={() => void share(t.shareText(room.code), `${location.origin}/?sala=${room.code}`)}
+          >
             <span data-testid="room-code">{room.code}</span>
             <small>{copied ? t.copied : t.share}</small>
           </button>
         )}
-        <button className="quiet" onClick={() => window.confirm(room.solo ? t.soloLeaveConfirm : t.leaveConfirm) && void send({ type: 'leave' })}>
-          {room.solo ? t.soloLeave : t.leave}
-        </button>
+        <button className="quiet" onClick={exit}>{isDaily ? t.back : isAlone ? t.soloLeave : t.leave}</button>
       </div>
-      {room.solo ? <SoloScore room={room} /> : <Ranking room={room} />}
+      <div className="standing">
+        {isDaily ? <p className="solo-score">{t.dailyIntro}</p> : isAlone ? <SoloScore room={room} /> : <Ranking room={room} />}
+        {room.game === 'corrida' && room.phase !== 'espera' && <Rivals room={room} />}
+      </div>
       {room.phase !== 'espera' && <Board room={room} draft={draft} />}
       <section className="panel">{panel()}</section>
       {(offline || error) && <p className="toast" role="alert">{offline ? t.offline : t.errors[error!]}</p>}

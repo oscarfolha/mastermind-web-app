@@ -17,6 +17,8 @@ export interface Session {
 
 export function useRoom(session: Session, onGone: (error: ErrorCode | null) => void) {
   const [room, setRoom] = useState<RoomView | null>(null);
+  /** Quando acaba o tempo desta jogada, no relógio deste aparelho. */
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<ErrorCode | null>(null);
   /** A minha alteração à jogada, mostrada antes de o servidor responder. */
@@ -26,7 +28,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
   const pending = useRef(0);
   const lastRev = useRef(0);
   const lastChange = useRef(0);
-  const solo = useRef(false);
+  const alone = useRef(false);
   const goneRef = useRef(onGone);
   useEffect(() => {
     goneRef.current = onGone;
@@ -42,8 +44,9 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
         if (next.rev < lastRev.current) return;
         if (next.rev > lastRev.current) lastChange.current = Date.now();
         lastRev.current = next.rev;
-        solo.current = next.solo;
+        alone.current = next.game === 'solo' || next.game === 'diario';
         setRoom(next);
+        setEndsAt(next.timeLeft === null ? null : Date.now() + next.timeLeft);
       } catch (e) {
         if (!(e instanceof RequestError)) throw e;
         if (e.gone) goneRef.current(e.code as ErrorCode);
@@ -91,7 +94,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
       polling = false;
       if (stopped) return;
       const idle = Date.now() - lastChange.current > IDLE_AFTER_MS;
-      timer = setTimeout(poll, solo.current ? SOLO_POLL_MS : idle ? IDLE_POLL_MS : POLL_MS);
+      timer = setTimeout(poll, alone.current ? SOLO_POLL_MS : idle ? IDLE_POLL_MS : POLL_MS);
     };
     void poll();
     document.addEventListener('visibilitychange', poll);
@@ -104,5 +107,7 @@ export function useRoom(session: Session, onGone: (error: ErrorCode | null) => v
     };
   }, [run]);
 
-  return { room, draft: pendingDraft ?? room?.draft ?? null, offline, error, send, setDraft };
+  const sync = useCallback(() => run({ type: 'sync' }), [run]);
+
+  return { room, endsAt, sync, draft: pendingDraft ?? room?.draft ?? null, offline, error, send, setDraft };
 }

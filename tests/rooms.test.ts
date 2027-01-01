@@ -104,13 +104,13 @@ describe('1 contra 1', () => {
   it('aplica o modo sem repetidas à chave e às jogadas', async () => {
     const ana = await create('Ana');
     const rui = await join(ana.code, 'Rui');
-    expect((await act(rui, { type: 'mode', mode: 'unicas' })).error).toBeTruthy();
-    await act(ana, { type: 'mode', mode: 'unicas' });
+    expect((await act(rui, { type: 'options', options: { mode: 'unicas' } })).error).toBeTruthy();
+    await act(ana, { type: 'options', options: { mode: 'unicas' } });
     await act(ana, { type: 'start' });
     expect((await act(ana, { type: 'secret', code: ['azul', 'azul', 'rosa', 'verde'] })).error).toBeTruthy();
     await act(ana, { type: 'secret', code: SECRET });
     expect((await act(rui, { type: 'draft', draft: ['azul', 'azul', null, null] })).error).toBeTruthy();
-    expect((await act(ana, { type: 'mode', mode: 'pares' })).error).toBe('betweenGames');
+    expect((await act(ana, { type: 'options', options: { mode: 'pares' } })).error).toBe('betweenGames');
   });
   it('volta à espera se o adversário sair', async () => {
     const { ana, rui } = await duel();
@@ -122,9 +122,9 @@ describe('1 contra 1', () => {
 describe('sozinho', () => {
   it('o servidor escolhe a chave, não a mostra, e conta as vitórias', async () => {
     const me = toSeat(await call({ type: 'solo' }));
-    await act(me, { type: 'mode', mode: 'unicas' });
+    await act(me, { type: 'options', options: { mode: 'unicas' } });
     const started = (await act(me, { type: 'start' })).room!;
-    expect(started).toMatchObject({ solo: true, phase: 'adivinhar', setterId: null, secret: null, round: 1 });
+    expect(started).toMatchObject({ game: 'solo', phase: 'adivinhar', setterId: null, secret: null, round: 1 });
 
     const saved = JSON.parse((await store.get(`sala:${me.code}`))!) as { secret: Color[] };
     expect(new Set(saved.secret).size).toBe(4);
@@ -137,6 +137,115 @@ describe('sozinho', () => {
     const me = toSeat(await call({ type: 'solo' }));
     expect((await call({ type: 'join', code: me.code, name: 'Rui' })).error).toBe('roomFull');
   });
+});
+
+const secretOf = async (s: Seat) => (JSON.parse((await store.get(`sala:${s.code}`))!) as { secret: Color[] }).secret;
+/** Uma jogada válida que de certeza não é a chave. */
+const notThe = (secret: Color[]): Color[] => (secret.join() === WRONG.join() ? SECRET : WRONG);
+
+describe('desafio do dia', () => {
+  it('a chave é a mesma para todos no mesmo dia e só se joga uma vez por sala', async () => {
+    now = Date.parse('2027-03-10T12:00:00Z');
+    const a = toSeat(await call({ type: 'daily' }));
+    const b = toSeat(await call({ type: 'daily' }));
+    expect(await sync(a)).toMatchObject({ game: 'diario', day: '2027-03-10', phase: 'adivinhar', secret: null });
+    const secret = await secretOf(a);
+    expect(await secretOf(b)).toEqual(secret);
+    expect((await guess(a, secret)).room).toMatchObject({ phase: 'fim', winners: [a.id] });
+    await act(a, { type: 'start' });
+    expect((await sync(a)).phase).toBe('fim');
+    expect((await act(a, { type: 'options', options: { mode: 'unicas' } })).error).toBe('betweenGames');
+
+    now = Date.parse('2027-03-11T12:00:00Z');
+    expect((await sync(toSeat(await call({ type: 'daily' })))).day).toBe('2027-03-11');
+  });
+});
+
+describe('corrida', () => {
+  async function race() {
+    const ana = await create('Ana');
+    const rui = await join(ana.code, 'Rui');
+    await act(ana, { type: 'options', options: { game: 'corrida' } });
+    await act(ana, { type: 'start' });
+    return { ana, rui, secret: await secretOf(ana) };
+  }
+  it('cada um joga no seu tabuleiro e não vê as cores do outro', async () => {
+    const { ana, rui, secret } = await race();
+    await guess(ana, notThe(secret));
+    const view = await sync(rui);
+    expect(view).toMatchObject({ phase: 'adivinhar', secret: null, guesses: [] });
+    expect(view.rivals).toHaveLength(1);
+    expect(view.rivals[0]!.clues).toHaveLength(1);
+    expect(view.rivals[0]).not.toHaveProperty('clues.0.code');
+  });
+  it('ganha só o primeiro a acertar', async () => {
+    const { ana, rui, secret } = await race();
+    await act(ana, { type: 'draft', draft: secret });
+    expect((await guess(rui, secret)).room).toMatchObject({ phase: 'fim', winners: [rui.id] });
+    expect((await act(ana, { type: 'confirm', code: secret })).error).toBe('notYourTurn');
+    expect((await sync(ana)).players.map((p) => p.wins)).toEqual([0, 1]);
+  });
+  it('quem esgota as tentativas espera; se ninguém acertar, ninguém ganha', async () => {
+    const { ana, rui, secret } = await race();
+    for (let i = 0; i < 12; i++) await guess(ana, notThe(secret));
+    expect((await sync(ana)).phase).toBe('adivinhar');
+    expect((await act(ana, { type: 'draft', draft: secret })).error).toBe('notYourTurn');
+    for (let i = 0; i < 12; i++) await guess(rui, notThe(secret));
+    expect(await sync(ana)).toMatchObject({ phase: 'fim', result: 'resistiu', winners: [] });
+  });
+  it('uma corrida pelo meio não troca a vez de escolher', async () => {
+    const { ana, rui } = await duel();
+    await act(ana, { type: 'secret', code: SECRET });
+    await guess(rui, SECRET);
+    await act(ana, { type: 'options', options: { game: 'corrida' } });
+    await act(ana, { type: 'start' });
+    await guess(rui, await secretOf(ana));
+    await act(ana, { type: 'options', options: { game: 'chave' } });
+    await act(ana, { type: 'start' });
+    expect(await sync(ana)).toMatchObject({ phase: 'escolher', setterId: rui.id });
+  });
+});
+
+describe('tempo por jogada', () => {
+  async function timed() {
+    const ana = await create('Ana');
+    const rui = await join(ana.code, 'Rui');
+    await act(ana, { type: 'options', options: { turnSeconds: 30 } });
+    await act(ana, { type: 'start' });
+    await act(ana, { type: 'secret', code: SECRET });
+    return { ana, rui };
+  }
+  it('incompleta, perde a tentativa; completa, segue como está', async () => {
+    const { ana, rui } = await timed();
+    expect((await sync(rui)).timeLeft).toBe(30_000);
+    await act(rui, { type: 'draft', draft: ['vermelho', null, null, null] });
+    now += 30_500;
+    expect((await sync(ana)).guesses).toHaveLength(0);
+    now += 1000;
+    expect(await sync(ana)).toMatchObject({ guesses: [{ missed: true, colors: 0 }], timeLeft: 30_000 });
+    await act(rui, { type: 'draft', draft: SECRET });
+    now += 32_000;
+    expect(await sync(rui)).toMatchObject({ phase: 'fim', winners: [rui.id] });
+  });
+  it('uma ausência longa custa uma tentativa, não todas', async () => {
+    const { rui } = await timed();
+    now += 10 * 60_000;
+    expect((await sync(rui)).guesses).toHaveLength(1);
+  });
+  it('recusa tempos inventados', async () => {
+    const ana = await create('Ana');
+    expect((await act(ana, { type: 'options', options: { turnSeconds: 1 as 30 } })).error).toBe('badRequest');
+  });
+});
+
+it('uma sala gravada pela versão anterior continua a abrir', async () => {
+  const old = {
+    code: '123456', rev: 7, mode: 'pares', phase: 'espera', round: 0, setterId: null, secret: null, guesses: [],
+    draft: [null, null, null, null], confirms: [], result: null,
+    players: [{ id: 'a', token: 't', name: 'Ana', wins: 2, lastSeen: now }],
+  };
+  await store.replace('sala:123456', null, JSON.stringify(old));
+  expect(await sync({ code: '123456', token: 't', id: 'a' })).toMatchObject({ game: 'chave', turnSeconds: 0, rivals: [] });
 });
 
 describe('vários a adivinhar', () => {

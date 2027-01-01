@@ -32,9 +32,10 @@ export function PegRow({ slots, label }: { slots: readonly Slot[]; label?: strin
   );
 }
 
-export function Clue({ kind, value }: { kind: 'colors' | 'positions'; value: number | null }) {
+export function Clue({ kind, value, missed }: { kind: 'colors' | 'positions'; value: number | null; missed?: boolean }) {
   const t = useT();
   if (value === null) return <span className="clue" aria-hidden="true" />;
+  if (missed) return <span className="clue missed" role="img" aria-label={t.missed} title={t.missed}>–</span>;
   const label = kind === 'colors' ? t.colorsRight(value) : t.positionsRight(value);
   return <span className={`clue ${kind}`} role="img" aria-label={label} title={label}>{value}</span>;
 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ErrorCode } from '../shared/protocol.js';
+import { dayOf } from '../shared/daily.js';
+import { isMuted, setMuted } from './effects.js';
 import { Home } from './Home.js';
 import { I18nContext, LANGS, MESSAGES, detectLang, isLang, type Lang } from './i18n.js';
 import { Room } from './Room.js';
@@ -18,6 +20,13 @@ function savedSession(): Session | null {
   return token ? { code, token } : null;
 }
 
+/** O desafio de hoje, se já o começaste neste browser. */
+function savedDaily(): Session | null {
+  const [day, code, token] = (load('daily') ?? '').split(' ');
+  return day === dayOf(Date.now()) && code && token ? { code, token } : null;
+}
+const saveDaily = (s: Session) => save('daily', `${dayOf(Date.now())} ${s.code} ${s.token}`);
+
 const subscribeHash = (notify: () => void) => {
   window.addEventListener('hashchange', notify);
   return () => window.removeEventListener('hashchange', notify);
@@ -35,6 +44,7 @@ export function App() {
     return isLang(saved) ? saved : detectLang(navigator.languages);
   });
   const [theme, setTheme] = useState(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'));
+  const [quiet, setQuiet] = useState(isMuted);
   const [session, setSession] = useState(savedSession);
   const [error, setError] = useState<ErrorCode | null>(null);
   const showRules = useSyncExternalStore(subscribeHash, () => location.hash === '#regras');
@@ -58,6 +68,8 @@ export function App() {
   const exit = useCallback((reason: ErrorCode | null) => {
     setSession((current) => {
       if (current) save(`session:${current.code}`, null);
+      // Se a sala do desafio de hoje desapareceu, deixa jogar outra vez.
+      if (reason && current && savedDaily()?.code === current.code) save('daily', null);
       return null;
     });
     // Quem perdeu o lugar fica com o código pronto para voltar a entrar.
@@ -82,7 +94,23 @@ export function App() {
           {Object.entries(LANGS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select>
         <button
-          className="theme"
+          className="icon"
+          aria-label={t.sound}
+          aria-pressed={!quiet}
+          onClick={() => {
+            setMuted(!quiet);
+            setQuiet(!quiet);
+          }}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9v6h4l6 5V4L7 9Z" />
+            {quiet
+              ? <path d="m16 9 1.400-1.400L19.500 9.700l2.100-2.100L23 9l-2.100 2.100L23 13.200l-1.400 1.400-2.100-2.100-2.100 2.100L16 13.200l2.100-2.100Z" />
+              : <path d="M15.500 8a5 5 0 0 1 0 8v-2.200a3 3 0 0 0 0-3.600ZM15.500 3.600a9 9 0 0 1 0 16.800v-2.200a7 7 0 0 0 0-12.400Z" />}
+          </svg>
+        </button>
+        <button
+          className="icon"
           aria-label={t.theme[nextTheme]}
           onClick={() => {
             save('theme', nextTheme);
@@ -101,7 +129,7 @@ export function App() {
       <div className="stage" hidden={showRules}>
         {session
           ? <Room key={session.token} session={session} onGone={exit} />
-          : <Home key={error} initialCode={codeInUrl()} initialError={error} onEnter={enter} />}
+          : <Home key={error} initialCode={codeInUrl()} initialError={error} onEnter={enter} savedDaily={savedDaily} onDaily={saveDaily} />}
       </div>
     </I18nContext>
   );

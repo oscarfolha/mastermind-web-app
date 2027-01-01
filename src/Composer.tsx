@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { COLORS, placeColor, remaining, swapSlots, type Color, type Draft, type Mode } from '../shared/game.js';
+import { play } from './effects.js';
 import { useT } from './i18n.js';
 import { Peg } from './Peg.js';
 
@@ -27,7 +28,9 @@ export function Composer({ draft, mode, onChange }: { draft: Draft; mode: Mode; 
   const slots = useRef<(HTMLButtonElement | null)[]>([]);
 
   const change = (next: Draft) => {
-    if (next !== draft) onChange(next);
+    if (next === draft) return;
+    play('place');
+    onChange(next);
   };
 
   /** O buraco mais próximo do dedo, com folga: não é preciso acertar em cheio. */

@@ -15,11 +15,14 @@ export type Draft = Slot[];
 export const emptyDraft = (): Draft => Array<Slot>(CODE_LENGTH).fill(null);
 
 export interface Guess {
-  code: Color[];
+  /** Só tem buracos vazios quando o tempo acabou a meio (`missed`). */
+  code: Draft;
   /** Branco: cores certas no total, incluindo as que estão no sítio certo. */
   colors: number;
   /** Vermelho: cores certas no sítio certo. */
   positions: number;
+  /** O tempo acabou sem jogada completa: conta como tentativa, mas não dá pistas. */
+  missed?: boolean;
 }
 
 const count = (slots: readonly Slot[], color: Color) => slots.filter((s) => s === color).length;
