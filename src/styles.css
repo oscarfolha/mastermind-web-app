@@ -130,7 +130,7 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .standings .headline { text-align: left; text-wrap: balance; }
 .standings .ranking h2 { display: none; }
 .standings-help { color: var(--muted); max-width: 42ch; }
-.rounds { display: grid; gap: 1rem; }
+.rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
 .round h3 { margin: 0 0 .25rem; font-size: 1rem; font-weight: 700; }
 .round h3 small { margin-left: .5rem; font-weight: 400; color: var(--muted); }
 .round ul { list-style: none; margin: 0; padding: 0; }
@@ -138,6 +138,13 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .round li[data-won] { font-weight: 700; }
 .point { padding: 0 .45rem; border-radius: 1rem; background: var(--action); color: var(--action-text); font-size: .85rem; }
 .tries { font-variant-numeric: tabular-nums; }
+.tries small { color: var(--muted); font-weight: 400; margin-left: .25rem; }
+.stats h3 { margin: 0 0 .25rem; font-size: 1rem; font-weight: 700; }
+.stats > div { overflow-x: auto; }
+.stats table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: .35rem .25rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.stats thead th { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; }
+.stats tbody th { text-align: left; font-weight: 400; white-space: normal; }
 .round-text { text-align: center; text-wrap: balance; }
 .standing { display: grid; gap: .4rem; align-content: start; }
 .rivals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
@@ -182,6 +189,17 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .modes :checked + span { border: 2px solid var(--action); font-weight: 650; }
 .modes :focus-visible + span { outline: 3px solid var(--action); outline-offset: 2px; }
 .modes:disabled :not(:checked) + span { opacity: .5; }
+
+.choice-help { margin-top: .35rem; font-size: .9rem; color: var(--muted); text-wrap: pretty; }
+
+/* Fim do jogo */
+.trophy { text-align: center; font-size: 3.5rem; line-height: 1; }
+.review summary { min-height: 2.5rem; display: flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
+.review ol { margin-top: .5rem; }
+.review li { display: flex; align-items: center; gap: .6rem; padding: .25rem 0; font-variant-numeric: tabular-nums; --peg: 1.3rem; }
+.review .place { min-width: 2ch; text-align: right; }
+.review .peg-row { gap: .25rem; }
+.review li[data-best] { font-weight: 700; }
 
 /* Montar a jogada */
 .slots { display: flex; justify-content: center; gap: .9rem; }
@@ -246,6 +264,9 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .rules h1 { margin: 0; }
 .rules .tagline { margin-top: -1rem; font-size: 1.1rem; }
 .rules h2 { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: .2rem; }
+.room-games { display: grid; gap: .8rem; }
+.room-games h2, .room-games h3 { margin: 0; }
+.room-games h3 { font-size: 1rem; }
 .steps { counter-reset: step; display: grid; gap: 1.1rem; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 2.25rem 1fr; }
 .steps li::before { content: counter(step); font-size: 1.5rem; font-weight: 750; line-height: 1; grid-row: span 2; }

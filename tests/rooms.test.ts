@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { handle } from '../server/handler.js';
 import { memoryStore, type Store } from '../server/store.js';
 import type { Color } from '../shared/game.js';
-import type { Action, ApiError, ApiOk, RoomView } from '../shared/protocol.js';
+import type { Action, ApiError, ApiOk, Options, RoomView } from '../shared/protocol.js';
 
 const SECRET: Color[] = ['vermelho', 'azul', 'verde', 'amarelo'];
 const WRONG: Color[] = ['branco', 'rosa', 'cinzento', 'laranja'];
@@ -193,16 +193,11 @@ describe('corrida', () => {
     for (let i = 0; i < 12; i++) await guess(rui, notThe(secret));
     expect(await sync(ana)).toMatchObject({ phase: 'fim', result: 'resistiu', winners: [] });
   });
-  it('uma corrida pelo meio não troca a vez de escolher', async () => {
-    const { ana, rui } = await duel();
-    await act(ana, { type: 'secret', code: SECRET });
-    await guess(rui, SECRET);
-    await act(ana, { type: 'options', options: { game: 'corrida' } });
-    await act(ana, { type: 'start' });
-    await guess(rui, await secretOf(ana));
-    await act(ana, { type: 'options', options: { game: 'chave' } });
-    await act(ana, { type: 'start' });
-    expect(await sync(ana)).toMatchObject({ phase: 'escolher', setterId: rui.id });
+  it('o jogo fica fixo depois da primeira partida; as outras regras não', async () => {
+    const { ana, rui, secret } = await race();
+    await guess(rui, secret);
+    expect((await act(ana, { type: 'options', options: { game: 'mesma' } })).error).toBe('gameFixed');
+    expect((await act(ana, { type: 'options', options: { game: 'corrida', mode: 'unicas' } })).room).toMatchObject({ game: 'corrida', mode: 'unicas' });
   });
 });
 
@@ -225,7 +220,7 @@ describe('rondas', () => {
     await game(ana, [rui], 5);
     expect(await points(ana)).toEqual([0, 0]);
     expect((await sync(ana)).rounds).toEqual([
-      { number: 1, winners: null, scores: [{ id: ana.id, name: 'Ana', tries: [] }, { id: rui.id, name: 'Rui', tries: [5] }] },
+      { number: 1, winners: null, scores: [{ id: ana.id, name: 'Ana', tries: [], time: 0 }, { id: rui.id, name: 'Rui', tries: [5], time: 0 }] },
     ]);
     await game(rui, [ana], 3);
     expect((await sync(ana)).rounds[0]).toMatchObject({ winners: [ana.id], scores: [{ tries: [3] }, { tries: [5] }] });
@@ -269,6 +264,135 @@ describe('rondas', () => {
     await act(ana, { type: 'start' });
     await guess(rui, await secretOf(ana));
     expect((await sync(ana)).rounds).toMatchObject([{ number: 1, winners: [rui.id], scores: [{ tries: [null] }, { tries: [1] }] }]);
+  });
+});
+
+describe('mesma chave, desempate e campeonato', () => {
+  async function same(options: Partial<Options> = {}) {
+    const ana = await create('Ana');
+    const rui = await join(ana.code, 'Rui');
+    await act(ana, { type: 'options', options: { game: 'mesma', ...options } });
+    const begin = async () => {
+      await act(ana, { type: 'start' });
+      await sync(rui);
+      return secretOf(ana);
+    };
+    return { ana, rui, begin };
+  }
+  const points = async (s: Seat) => (await sync(s)).players.map((p) => p.wins);
+
+  it('todos jogam até ao fim e ganha quem gastou menos tentativas, mesmo sendo mais lento', async () => {
+    const { ana, rui, begin } = await same();
+    const secret = await begin();
+    await guess(ana, notThe(secret));
+    now += 5000;
+    const waiting = (await guess(ana, secret)).room!;
+    expect(waiting).toMatchObject({ phase: 'adivinhar', secret: null, elapsed: 5000 });
+    expect((await act(ana, { type: 'draft', draft: secret })).error).toBe('notYourTurn');
+    now += 60_000;
+    const end = (await guess(rui, secret)).room!;
+    expect(end).toMatchObject({ phase: 'fim', result: 'acertaram', winners: [rui.id] });
+    expect(end.rounds).toMatchObject([{ winners: [rui.id], scores: [{ tries: [2], time: 5 }, { tries: [1], time: 65 }] }]);
+  });
+  it('com as mesmas tentativas ganha o mais rápido; no mesmo segundo, empatam', async () => {
+    const { ana, rui, begin } = await same();
+    let secret = await begin();
+    now += 3000;
+    await guess(rui, secret);
+    now += 3000;
+    expect((await guess(ana, secret)).room!.winners).toEqual([rui.id]);
+    secret = await begin();
+    await guess(rui, secret);
+    expect((await guess(ana, secret)).room).toMatchObject({ phase: 'fim', result: 'acertaram', winners: [] });
+    expect(await points(ana)).toEqual([0, 1]);
+  });
+  it('o relógio só arranca quando o tabuleiro aparece a cada um', async () => {
+    const { ana, rui } = await same();
+    await act(ana, { type: 'start' });
+    now += 4000;
+    expect((await sync(rui)).elapsed).toBe(0);
+    expect((await sync(ana)).elapsed).toBe(4000);
+  });
+  it('se ninguém descobrir, ninguém pontua, por mais rápido que seja', async () => {
+    const { ana, rui, begin } = await same();
+    const secret = await begin();
+    for (let i = 0; i < 12; i++) await guess(ana, notThe(secret));
+    now += 9000;
+    for (let i = 0; i < 12; i++) await guess(rui, notThe(secret));
+    expect(await sync(ana)).toMatchObject({ phase: 'fim', result: 'resistiu', winners: [] });
+  });
+  it('espera dois minutos por quem se ausentou', async () => {
+    const { ana, begin } = await same();
+    await guess(ana, await begin());
+    now += 60_000;
+    expect((await sync(ana)).phase).toBe('adivinhar');
+    now += 61_000;
+    expect(await sync(ana)).toMatchObject({ phase: 'fim', winners: [ana.id] });
+  });
+  it('funciona com a sala cheia', async () => {
+    const { ana, rui } = await same();
+    const all = [ana, rui];
+    for (const n of ['Eva', 'Zé', 'Bia', 'Ivo', 'Lia', 'Gil']) all.push(await join(ana.code, n));
+    expect((await call({ type: 'join', code: ana.code, name: 'Nono' })).error).toBe('roomFull');
+    await act(ana, { type: 'start' });
+    const secret = await secretOf(ana);
+    for (const p of all.slice(1)) await guess(p, notThe(secret));
+    for (const p of all) await guess(p, secret);
+    const end = await sync(ana);
+    expect(end).toMatchObject({ phase: 'fim', winners: [ana.id] });
+    expect(end.rivals).toHaveLength(7);
+  });
+  it('em "um esconde" o tempo também desempata', async () => {
+    const { ana, rui } = await duel();
+    const play = async (setter: Seat, guesser: Seat, ms: number) => {
+      await act(setter, { type: 'start' });
+      await act(setter, { type: 'secret', code: SECRET });
+      await sync(guesser);
+      now += ms;
+      return guess(guesser, SECRET);
+    };
+    await play(ana, rui, 8000);
+    const end = (await play(rui, ana, 5000)).room!;
+    expect(end.rounds).toMatchObject([{ winners: [ana.id], scores: [{ tries: [1], time: 5 }, { tries: [1], time: 8 }] }]);
+  });
+  it('à melhor de 3 há campeão aos 2 pontos, e o campeonato seguinte começa do zero', async () => {
+    const { ana, rui, begin } = await same({ bestOf: 3 });
+    const win = async () => {
+      const secret = await begin();
+      await guess(rui, notThe(secret));
+      await guess(rui, secret);
+      return (await guess(ana, secret)).room!;
+    };
+    expect((await win()).champion).toBeNull();
+    const end = await win();
+    expect(end.champion).toBe(ana.id);
+    expect(end.players[0]!.stats).toEqual({ games: 2, solved: 2, tries: 2, best: 1, streak: 2, bestStreak: 2, titles: 1 });
+    expect(end.players[1]!.stats).toMatchObject({ tries: 4, best: 2, streak: 0, titles: 0 });
+    await begin();
+    const next = await sync(ana);
+    expect(next).toMatchObject({ champion: null, rounds: [] });
+    expect(next.players.map((p) => p.wins)).toEqual([0, 0]);
+    expect(next.players[0]!.stats.titles).toBe(1);
+  });
+  it('escolher um campeonato a meio recomeça os pontos só quando o jogo começa', async () => {
+    const { ana, rui, begin } = await same();
+    const secret = await begin();
+    await guess(rui, notThe(secret));
+    await guess(ana, secret);
+    await guess(rui, secret);
+    await act(ana, { type: 'options', options: { bestOf: 5 } });
+    expect(await points(ana)).toEqual([1, 0]);
+    await begin();
+    expect(await points(ana)).toEqual([0, 0]);
+    expect((await act(ana, { type: 'options', options: { bestOf: 4 as 5 } })).error).toBeTruthy();
+  });
+  it('mudar as cores no fim não altera o jogo que se está a rever', async () => {
+    const { ana, rui, begin } = await same();
+    const secret = await begin();
+    await guess(ana, secret);
+    await guess(rui, secret);
+    await act(ana, { type: 'options', options: { mode: 'unicas' } });
+    expect(await sync(ana)).toMatchObject({ mode: 'unicas', playedMode: 'pares' });
   });
 });
 

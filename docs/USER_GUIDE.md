@@ -12,15 +12,34 @@ Dá para misturar telemóveis e computadores na mesma sala, até 8 jogadores.
 
 ## Regras da sala
 
-Quem criou a sala escolhe, antes de cada jogo:
+Quem criou a sala escolhe:
 
-- **Jogo:** em **Um esconde**, um jogador escolhe a chave e os outros adivinham. Em **Corrida**, jogam todos contra a mesma chave (ver [Corrida](#corrida)).
+- **Jogo:** um dos três descritos em [Os três jogos](#os-três-jogos). Ao escolheres, a app explica como se joga e quem ganha. Fica fixo depois da primeira partida, para a classificação não misturar jogos. Para jogar outro, cria uma sala nova.
 - **Cores:** com **Até 2 iguais**, cada cor pode aparecer até duas vezes. Com **Nunca repete**, as quatro são diferentes. Vale para a chave e para as jogadas.
 - **Tempo por jogada:** sem limite, 30 segundos, 1 ou 2 minutos. Quando o tempo acaba, as quatro cores seguem como estão. Se faltar alguma, perdes a tentativa.
+- **Campeonato:** sem fim, à melhor de 3 ou à melhor de 5 (ver [Campeonato](#campeonato)).
 
-No fim de um jogo, **Mudar regras** mostra as mesmas opções.
+No fim de um jogo, **Mudar regras** deixa mudar as cores, o tempo e o campeonato, mas não o jogo.
 
 <img src="images/12-opcoes.png" width="240" alt="Opções da sala">
+
+## Os três jogos
+
+Todos aceitam de 2 a 8 jogadores.
+
+| Jogo | Quem esconde a chave | Tabuleiro | Acaba quando | Ganha o ponto |
+| --- | --- | --- | --- | --- |
+| **Um esconde** | Um jogador, à vez | Partilhado por quem adivinha | Todos já esconderam uma chave | Quem gastou menos tentativas |
+| **Corrida** | O computador | Um para cada jogador | Alguém acerta | O primeiro a acertar |
+| **Mesma chave** | O computador | Um para cada jogador | Todos descobriram ou gastaram as doze tentativas | Quem gastou menos tentativas |
+
+- **Um esconde** é o jogo clássico, melhor a dois. Com mais jogadores, vê [Mais de dois jogadores](#mais-de-dois-jogadores).
+- Na **Corrida** conta a velocidade: podes ganhar com mais tentativas do que os outros. Se ninguém acertar, ninguém pontua.
+- **Mesma chave** é o mais justo: a chave é igual e ninguém é interrompido. Se alguém se ausentar 2 minutos, os outros deixam de esperar.
+
+Na **Corrida** e em **Mesma chave** vês, por cima do teu tabuleiro, em que tentativa vão os outros e as últimas pistas deles, mas não as cores.
+
+<img src="images/18-mesma-chave.png" width="240" alt="Escolher Mesma chave"> <img src="images/13-corrida.png" width="240" alt="Corrida">
 
 ## Jogar
 
@@ -65,23 +84,36 @@ Quando alguém descobre a chave, ou acabam as doze tentativas, trocam de papel.
 No separador **Classificação** vês quem está a ganhar e as tentativas de cada ronda.
 
 - A dois, uma ronda são dois jogos: cada um esconde uma chave e descobre a do outro.
-- Quem gastar **menos tentativas** ganha 1 ponto. Por exemplo, 3/12 ganha a 5/12. Com as mesmas, é empate e ninguém pontua.
+- Quem gastar **menos tentativas** ganha 1 ponto. Por exemplo, 3/12 ganha a 5/12. Na **Corrida** não é assim: o ponto é do primeiro a acertar.
+- Com as mesmas tentativas, ganha quem demorou **menos tempo**. O teu tempo só começa quando vês o tabuleiro, e aparece ao lado do número da tentativa. Se até os segundos forem iguais para todos, ninguém pontua.
 - Não descobrir a chave aparece como **–/12** e perde contra qualquer resultado.
 - Com mais de dois jogadores, a ronda acaba quando todos tiverem escondido uma chave, e somam-se as tentativas.
-- Cada corrida é uma ronda, e o ponto é de quem acerta primeiro.
+- Na **Corrida** e em **Mesma chave**, cada jogo é uma ronda.
 - Se alguém sair a meio de uma ronda, ela é anulada.
 
 <img src="images/15-classificacao.png" width="240" alt="Classificação da sala">
 
+### Campeonato
+
+À melhor de 3, é campeão quem chegar primeiro a 2 pontos. À melhor de 5, a 3 pontos. Com um empate à frente, joga-se mais uma ronda. Depois de haver campeão, os pontos recomeçam do zero.
+
+Se mudares o campeonato a meio, os pontos também recomeçam, quando o jogo seguinte começar. **Sem fim** soma os pontos sem parar.
+
+<img src="images/20-campeao.png" width="240" alt="Campeão">
+
+### Estatísticas
+
+Por baixo das rondas vês, para cada jogador: chaves descobertas, média de tentativas (só das chaves descobertas), melhor jogo, maior série de rondas ganhas e campeonatos. Não se apagam entre campeonatos, só quando se sai da sala. Uma corrida que outro ganhou não conta para a média.
+
+<img src="images/21-estatisticas.png" width="240" alt="Estatísticas">
+
+### Rever o jogo
+
+No fim de qualquer jogo, abre **Rever o jogo**. Vês quantas chaves ainda eram possíveis depois de cada jogada, e qual foi a melhor: a que eliminou a maior parte delas. Quando sobra 1, as pistas já só permitiam uma chave.
+
+<img src="images/19-rever.png" width="240" alt="Rever o jogo">
+
 Quando todos saem, a sala é apagada com a classificação. O mesmo acontece após 24 horas sem ninguém.
-
-## Corrida
-
-O computador esconde uma chave igual para todos e cada jogador tem o seu tabuleiro. Por cima do teu vês em que tentativa vão os outros e as últimas pistas deles, mas não as cores. O primeiro a acertar ganha 1 ponto. Se ninguém acertar, ninguém pontua.
-
-Quem gastar as doze tentativas espera pelos outros.
-
-<img src="images/13-corrida.png" width="240" alt="Corrida">
 
 ## Desafio do dia
 

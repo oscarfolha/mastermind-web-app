@@ -4,7 +4,7 @@ import { dayOf } from '../shared/daily.js';
 import { randomCode, type Color } from '../shared/game.js';
 import type { Action, ApiError, ApiOk, Game } from '../shared/protocol.js';
 import {
-  GameError, applyAction, beginDaily, cleanName, createRoom, joinRoom, settle, viewFor, type Player, type Room,
+  GameError, applyAction, beginDaily, cleanName, createRoom, joinRoom, settle, startClock, viewFor, type Player, type Room,
 } from './rooms.js';
 import type { Store } from './store.js';
 
@@ -68,10 +68,12 @@ function act(store: Store, code: string, token: unknown, action: Action, now: nu
     if (stale) player.lastSeen = now;
     // Antes, para um prazo já passado contar; depois, para a ação poder fechar a jogada.
     settle(room, now);
+    const sawBoard = startClock(room, player, now);
     applyAction(room, player, action, now);
     settle(room, now);
+    const seesBoard = action.type !== 'leave' && startClock(room, player, now);
     return {
-      save: stale || room.rev !== before,
+      save: stale || sawBoard || seesBoard || room.rev !== before,
       value: { room: action.type === 'leave' ? null : viewFor(room, player, now) },
     };
   });

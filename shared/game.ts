@@ -25,6 +25,10 @@ export interface Guess {
   missed?: boolean;
 }
 
+export const isSolved = (guesses: readonly Guess[]) => guesses.at(-1)?.positions === CODE_LENGTH;
+/** Neste tabuleiro já não se joga: chave descoberta ou tentativas esgotadas. */
+export const isOver = (guesses: readonly Guess[]) => isSolved(guesses) || guesses.length >= MAX_GUESSES;
+
 const count = (slots: readonly Slot[], color: Color) => slots.filter((s) => s === color).length;
 
 export function score(secret: readonly Color[], code: readonly Color[]): Pick<Guess, 'colors' | 'positions'> {
