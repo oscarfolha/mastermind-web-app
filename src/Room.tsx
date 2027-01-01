@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { dayNumber, resultText } from '../shared/daily.js';
 import { MAX_GUESSES, emptyDraft, isOver, isSolved, isValidCode, type Draft } from '../shared/game.js';
-import { formatNotes, parseNotes, type Notes } from '../shared/notes.js';
+import { formatNotes, hasSure, parseNotes, type Notes } from '../shared/notes.js';
 import {
   BEST_OF, TURN_SECONDS, hasOwnBoards, pointsToWin, type ErrorCode, type Options, type RoomGame, type RoomView,
 } from '../shared/protocol.js';
@@ -234,7 +234,9 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
   const isTeam = room.game === 'chave' && guessers.length > 1;
   const won = room.winners.includes(room.you);
   const canNote = room.phase === 'adivinhar' && !isSetter && !isOver(room.guesses);
-  const hasNotes = canNote && notebook.isOpen;
+  const isNotesOpen = canNote && notebook.isOpen;
+  /** As certezas ficam à vista com as notas fechadas: também aí o tabuleiro tem de ceder espaço. */
+  const hasNotes = isNotesOpen || (canNote && !!notebook.notes && hasSure(notebook.notes));
   const hasTabs = !isAlone && room.phase !== 'espera';
   const isStandings = hasTabs && showStandings;
   const duel = duelScore(room);
@@ -334,7 +336,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
               <span role="status">{t.attempt(room.guesses.length + 1, MAX_GUESSES)}</span>
               {endsAt !== null && <Countdown endsAt={endsAt} onEnd={() => void sync()} />}
               {endsAt === null && startedAt !== null && !isAlone && <Stopwatch startedAt={startedAt} />}
-              {canNote && <button type="button" className="notes-toggle" aria-pressed={hasNotes} onClick={notebook.toggle}>{t.notes}</button>}
+              {canNote && <button type="button" className="notes-toggle" aria-pressed={isNotesOpen} onClick={notebook.toggle}>{t.notes}</button>}
             </div>
             {isSetter ? (
               <div className="secret">
@@ -345,7 +347,7 @@ export function Room({ session, onGone }: { session: Session; onGone: (error: Er
               <>
                 <Composer
                   draft={draft} mode={room.mode} onChange={setDraft}
-                  notes={hasNotes ? notebook.notes : undefined} onNotes={notebook.setNotes}
+                  notes={canNote ? notebook.notes : undefined} isOpen={isNotesOpen} onNotes={notebook.setNotes}
                 />
                 <button
                   className="primary"

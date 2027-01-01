@@ -151,19 +151,20 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 
 /* Classificação */
 .tab-bar { display: flex; }
-.tabs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
-.tabs button { min-height: 2.6rem; padding: .2rem .5rem; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--muted); }
+.tabs { flex: 1; display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { flex: 1 1 auto; white-space: nowrap; min-height: 2.6rem; padding: .2rem .35rem; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--muted); }
 .tabs [aria-selected='true'] { color: var(--text); border-color: var(--action); font-weight: 650; }
-.tabs b { margin-left: .5rem; font-variant-numeric: tabular-nums; }
+.tabs b { margin-left: .3rem; font-variant-numeric: tabular-nums; }
 .react { position: relative; border-bottom: 1px solid var(--line); }
 .react .icon { height: 100%; font-size: 1.35rem; }
-.react-menu { position: absolute; z-index: 6; right: 0; top: calc(100% + .35rem); display: flex; padding: .25rem; border-radius: 1rem; background: var(--field); border: 1px solid var(--line); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .35); }
+.react-menu { position: absolute; z-index: 6; right: 0; bottom: calc(100% + .2rem); display: flex; padding: .25rem; border-radius: 1rem; background: var(--field); border: 1px solid var(--line); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .35); }
 .react-menu button { width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: .75rem; background: none; font-size: 1.6rem; line-height: 1; }
 .react-menu button:disabled { opacity: .45; }
-.bubbles { position: fixed; z-index: 7; inset: 32dvh 0 auto; display: flex; justify-content: center; gap: 1rem; pointer-events: none; }
-.bubbles p { display: grid; justify-items: center; }
-.bubbles span { font-size: 4.5rem; line-height: 1.1; filter: drop-shadow(0 .4rem .6rem rgb(0 0 0 / .45)); }
-.bubbles small { padding: .1rem .7rem; border-radius: 1rem; background: #fff; color: #0e2a31; font-weight: 650; }
+/* Como uma notificação, por cima do cabeçalho: nunca no tabuleiro nem nas cores. */
+.bubbles { position: absolute; z-index: 7; inset: .3rem 0 auto; display: flex; justify-content: center; gap: .4rem; pointer-events: none; }
+.bubbles p { display: flex; align-items: center; gap: .4rem; height: 2.6rem; padding: 0 .9rem 0 .7rem; border-radius: 1.3rem; background: #fff; color: #0e2a31; box-shadow: 0 .2rem .8rem rgb(0 0 0 / .35); }
+.bubbles span { font-size: 1.6rem; line-height: 1; }
+.bubbles small { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
 .standings { display: grid; gap: 1.1rem; align-content: start; padding-top: .5rem; }
 .standings .headline { text-align: left; text-wrap: balance; }
 .standings .ranking h2 { display: none; }
@@ -251,16 +252,24 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
 .chip[data-out]::after { content: ''; position: absolute; inset: 46% -.1rem; background: var(--on-board); transform: rotate(-45deg); border-radius: 1rem; }
 
 /* Notas: uma coluna por baixo de cada buraco e uma faixa para as cores excluídas. */
-.notes { display: grid; gap: .35rem; margin: .5rem 0; }
-.note-columns { display: grid; grid-template-columns: repeat(4, calc(var(--pitch, 4.15rem) - .2rem)); justify-content: center; gap: .2rem; }
-.note-zone { display: flex; flex-wrap: wrap; align-content: start; justify-content: center; gap: .1rem; min-height: 4.4rem; padding: .1rem; border: 1px dashed #4b7580; border-radius: .6rem; }
+.note-zone { display: flex; flex-wrap: wrap; align-content: start; justify-content: center; gap: .1rem; padding: .1rem; border: 1px dashed #4b7580; border-radius: .6rem; }
 .note-zone[data-over] { border: 1px solid #ffd21f; background: rgb(255 210 31 / .16); }
 .note-zone[data-writing] { border: 1px solid #ffd21f; }
 .note-name { flex: 1 0 100%; min-height: 1.5rem; padding: 0; background: none; border: 0; color: var(--on-board-muted); font-size: .85rem; line-height: 1; }
 .note-name[aria-pressed='true'] { color: #ffd21f; font-weight: 700; }
-.note { width: 1.75rem; height: 1.75rem; padding: .1rem; background: none; border: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.note { width: 1.9rem; height: 1.9rem; padding: .1rem; background: none; border: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .note[data-lifted] { opacity: .25; }
-.note-last { display: flex; align-items: center; gap: .5rem; }
+.sure { display: flex; gap: .35rem; margin: .35rem 0; }
+.sure-spots { display: grid; grid-template-columns: repeat(4, 2.25rem); gap: 0 .15rem; text-align: center; }
+.sure-spots small { grid-column: 1 / -1; white-space: nowrap; color: var(--on-board-muted); font-size: .85rem; line-height: 1.15rem; }
+.sure .note-zone { min-height: 2.25rem; }
+.sure-spots .note-zone { position: relative; padding: 0; border: 2px solid #4b7580; border-radius: 50%; background: var(--hole); align-content: center; }
+.sure-spots .note-zone[data-over], .sure-spots .note-zone[data-writing] { border: 2px solid #ffd21f; }
+.sure-spots .note-name { position: absolute; inset: 0; min-height: 0; }
+.sure-spots .note { position: relative; }
+.sure > .note-zone { flex: 1; align-content: start; justify-content: start; }
+.sure > .note-zone .note-name { min-height: 1.1rem; }
+.note-last { margin-bottom: .5rem; display: flex; align-items: center; gap: .5rem; }
 .note-last .note-zone { flex: 1; min-height: 2.2rem; align-items: center; justify-content: start; }
 .note-last .note-name { flex: none; min-height: 1.9rem; padding: 0 .5rem; }
 .note-last .quiet { min-height: 2.2rem; }
@@ -294,7 +303,6 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
   .chip { width: 3.5rem; height: 3.5rem; }
   .palette { grid-template-columns: repeat(4, 3.5rem); }
   .slot { width: 4rem; }
-  .notes { --pitch: 4.9rem; }
 }
 
 /* Regras */
@@ -318,7 +326,8 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
   .confetti span { position: absolute; top: -3rem; animation: fall linear both; }
   @keyframes fall { to { transform: translateY(calc(100dvh + 6rem)) rotate(540deg); } }
   .board li[data-played] .clue { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
-  .bubbles p { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+  .bubbles p { animation: drop-in .25s ease-out; }
+  @keyframes drop-in { from { opacity: 0; transform: translateY(-100%); } }
   @keyframes pop { from { transform: scale(0); } }
 }
 
@@ -333,11 +342,19 @@ input:not([type='radio']) { width: 100%; min-height: 2.9rem; padding: .4rem .9re
   .room:not([data-phase='espera']) .panel { gap: .4rem; padding-block: .4rem .5rem; margin-top: -.3rem; }
   .slot { width: 2.9rem; }
   .hint { display: none; }
-  .notes { --pitch: 3.8rem; margin: 0; gap: .25rem; }
   .note { width: 1.6rem; height: 1.6rem; }
-  .note-zone { min-height: 3.3rem; }
-  .note-name { min-height: 1.1rem; }
+  .note-name { min-height: 1rem; }
+  .room[data-notes] .board { min-height: 3.9rem; }
+  .top .brand { white-space: nowrap; }
+  .sure, .note-last { margin: 0; }
+  .sure-spots { grid-template-columns: repeat(4, 2rem); }
+  .sure-spots small { line-height: 1rem; }
+  .sure .note-zone { min-height: 2rem; }
+  .sure > .note-zone .note-name { min-height: .9rem; }
+  .note-last .note-zone, .note-last .quiet { min-height: 2rem; }
+  .note-last .note-name { min-height: 1.6rem; }
   .composer { display: grid; gap: .5rem; }
+  .composer:has(.sure) { gap: .3rem; }
   .palette { grid-template-columns: repeat(4, 2.75rem); gap: .2rem 1.25rem; }
   .chip { width: 2.75rem; height: 2.75rem; }
   .panel .primary { min-height: 2.6rem; }

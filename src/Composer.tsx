@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { COLORS, placeColor, remaining, swapSlots, type Color, type Draft, type Mode } from '../shared/game.js';
-import { OUT, addNote, emptyNotes, removeNote, type Notes } from '../shared/notes.js';
+import { IN, OUT, addNote, emptyNotes, hasSure, isSpot, removeNote, type Notes } from '../shared/notes.js';
 import { play } from './effects.js';
 import { useT } from './i18n.js';
 import { Peg } from './Peg.js';
@@ -24,8 +24,9 @@ interface Props {
   draft: Draft;
   mode: Mode;
   onChange: (draft: Draft) => void;
-  /** Só com as notas abertas. */
+  /** Só para quem adivinha. Fechadas, mostram apenas as certezas. */
   notes?: Notes | undefined;
+  isOpen?: boolean;
   onNotes?: (notes: Notes) => void;
 }
 
@@ -38,7 +39,7 @@ const DRAG_THRESHOLD = 6;
  * Montar quatro cores a arrastar. Usa Pointer Events porque o drag and drop nativo do HTML
  * não funciona com o dedo no Chrome do Android.
  */
-export function Composer({ draft, mode, onChange, notes, onNotes }: Props) {
+export function Composer({ draft, mode, onChange, notes, isOpen = false, onNotes }: Props) {
   const t = useT();
   const [drag, setDrag] = useState<Drag | null>(null);
   /** Zona das notas escolhida: as cores em que tocas vão para lá, em vez de irem para a jogada. */
@@ -47,7 +48,8 @@ export function Composer({ draft, mode, onChange, notes, onNotes }: Props) {
   const wasDragged = useRef(false);
   const slots = useRef<(HTMLButtonElement | null)[]>([]);
   const zones = useRef<(HTMLDivElement | null)[]>([]);
-  const zone = notes ? writing : null;
+  const showSure = !!notes && (isOpen || hasSure(notes));
+  const zone = showSure && (isOpen || writing !== OUT) ? writing : null;
 
   const change = (next: Draft) => {
     if (next === draft) return;
@@ -129,12 +131,17 @@ export function Composer({ draft, mode, onChange, notes, onNotes }: Props) {
   };
 
   const tapColor = (color: Color) => {
-    if (notes && zone !== null) return changeNotes(notes[zone]!.includes(color) ? removeNote(notes, zone, color) : addNote(notes, zone, color));
+    if (notes && zone !== null) {
+      changeNotes(notes[zone]!.includes(color) ? removeNote(notes, zone, color) : addNote(notes, zone, color));
+      // Uma posição certa só leva uma cor: fica feita, e o toque seguinte volta à jogada.
+      if (isSpot(zone)) setWriting(null);
+      return;
+    }
     const free = draft.indexOf(null);
     if (free >= 0) change(placeColor(draft, free, color, mode));
   };
 
-  const zoneName = (i: number) => (i === OUT ? t.notesOut : t.notesFor(i + 1));
+  const zoneName = (i: number) => (i === OUT ? t.notesOut : i === IN ? t.notesIn : t.notesSureFor(i + 1));
   const noteZone = (i: number) => (
     <div
       key={i}
@@ -142,12 +149,12 @@ export function Composer({ draft, mode, onChange, notes, onNotes }: Props) {
         zones.current[i] = el;
       }}
       className="note-zone"
-      data-out={i === OUT || undefined}
+      data-zone={i}
       data-over={isAt(drag?.over, 'note', i) || undefined}
       data-writing={zone === i || undefined}
     >
       <button type="button" className="note-name" aria-pressed={zone === i} aria-label={zoneName(i)} onClick={() => setWriting(zone === i ? null : i)}>
-        {i === OUT ? t.notesOut : i + 1}
+        {isSpot(i) ? i + 1 : zoneName(i)}
       </button>
       {notes![i]!.map((color) => (
         <button
@@ -183,19 +190,24 @@ export function Composer({ draft, mode, onChange, notes, onNotes }: Props) {
           </button>
         ))}
       </div>
-      {notes ? (
-        <div className="notes" role="group" aria-label={t.notes}>
-          <div className="note-columns">{draft.map((_, i) => noteZone(i))}</div>
-          <div className="note-last">
-            {noteZone(OUT)}
-            <button type="button" className="quiet" disabled={!notes.some((z) => z.length > 0)} onClick={() => changeNotes(emptyNotes())}>
-              {t.notesClear}
-            </button>
+      {showSure && (
+        <div className="sure" role="group" aria-label={t.notesSure}>
+          <div className="sure-spots">
+            <small aria-hidden="true">{t.notesSure}</small>
+            {draft.map((_, i) => noteZone(i))}
           </div>
+          {noteZone(IN)}
         </div>
-      ) : (
-        <p className="hint">{t.dragHint}</p>
       )}
+      {isOpen && notes && (
+        <div className="note-last">
+          {noteZone(OUT)}
+          <button type="button" className="quiet" disabled={!notes.some((z) => z.length > 0)} onClick={() => changeNotes(emptyNotes())}>
+            {t.notesClear}
+          </button>
+        </div>
+      )}
+      {!showSure && <p className="hint">{t.dragHint}</p>}
       <div className="palette">
         {COLORS.map((color) => {
           const isSpent = remaining(draft, color, mode) <= 0;
@@ -205,9 +217,9 @@ export function Composer({ draft, mode, onChange, notes, onNotes }: Props) {
               type="button"
               className="chip"
               // Com as notas abertas, uma cor gasta na jogada ainda pode ir para as notas.
-              disabled={isSpent && !notes}
+              disabled={isSpent && !isOpen && zone === null}
               data-spent={(isSpent && zone === null) || undefined}
-              data-out={notes?.[OUT]!.includes(color) || undefined}
+              data-out={(isOpen && notes?.[OUT]!.includes(color)) || undefined}
               aria-label={t.colors[color]}
               {...draggable(color, null)}
               onClick={onTap(() => tapColor(color))}

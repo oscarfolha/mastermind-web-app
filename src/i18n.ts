@@ -86,8 +86,10 @@ export interface Messages {
   leading: (name: string, score: string) => string;
   tied: (score: string) => string;
   notes: string;
-  notesFor: (n: number) => string;
   notesOut: string;
+  notesIn: string;
+  notesSure: string;
+  notesSureFor: (n: number) => string;
   notesClear: string;
   you: string;
   away: string;
@@ -250,8 +252,10 @@ const pt: Messages = {
   leading: (n, s) => `${n} está a ganhar por ${s}`,
   tied: (s) => `Empate a ${s}`,
   notes: 'Notas',
-  notesFor: (n) => `Notas do buraco ${n}`,
   notesOut: 'Fora',
+  notesIn: 'Dentro',
+  notesSure: 'Posição certa',
+  notesSureFor: (n) => `Certa no buraco ${n}`,
   notesClear: 'Limpar',
   you: 'tu',
   away: 'ausente',
@@ -356,7 +360,7 @@ const pt: Messages = {
       { title: 'Rever o jogo', text: 'No fim, abre Rever o jogo para veres quantas chaves ainda eram possíveis depois de cada jogada, e qual foi a melhor: a que eliminou a maior parte delas.' },
       { title: 'Estatísticas', text: 'No separador Classificação vês, para cada jogador, as chaves descobertas, a média de tentativas, o melhor jogo, a maior série de rondas ganhas e os campeonatos.' },
       { title: 'Tempo por jogada', text: 'Quem criou a sala pode dar 30 segundos, 1 ou 2 minutos a cada jogada. Quando o tempo acaba, as quatro cores seguem como estão; se faltar alguma, perdes a tentativa.' },
-      { title: 'Notas', text: 'Carrega em Notas, ao lado da tentativa, para pensar antes de jogar. Arrasta as cores para a coluna de cada buraco, ou para Fora se já as excluíste. Dali podes arrastá-las para a jogada. Só tu vês as tuas notas.' },
+      { title: 'Notas', text: 'Carrega em Notas, ao lado do número da tentativa, para pensares antes de jogar. Arrasta as cores para Fora se não estão na chave, para Dentro se estão mas não sabes onde, ou para Posição certa se também sabes onde. As certezas ficam à vista mesmo com as notas fechadas. Daí podes arrastá-las para a jogada. Só tu vês as tuas notas.' },
       { title: 'Reações', text: 'Numa sala, toca na cara ao lado dos separadores para enviar uma reação. Aparece a todos durante uns segundos, com o teu nome.' },
       { title: 'O meu histórico', text: 'Guarda os resultados contra cada pessoa, em todas as salas, e os dias seguidos em que descobriste o desafio. Fica ligado a um código pessoal, que podes usar noutro telemóvel.' },
     ],
@@ -455,8 +459,10 @@ const en: Messages = {
   leading: (n, s) => `${n} is winning ${s}`,
   tied: (s) => `Tied ${s}`,
   notes: 'Notes',
-  notesFor: (n) => `Notes for hole ${n}`,
   notesOut: 'Ruled out',
+  notesIn: 'In the code',
+  notesSure: 'Right spot',
+  notesSureFor: (n) => `Right for hole ${n}`,
   notesClear: 'Clear',
   you: 'you',
   away: 'away',
@@ -561,7 +567,7 @@ const en: Messages = {
       { title: 'Reviewing the game', text: 'At the end, open Review the game to see how many codes were still possible after each guess, and which guess was best: the one that ruled out the largest share.' },
       { title: 'Statistics', text: 'The Standings tab shows each player’s codes cracked, average tries, best game, longest run of rounds won and championships.' },
       { title: 'Time per try', text: 'The room creator can allow 30 seconds, 1 or 2 minutes per try. When time runs out, four placed colours are played as they are; if any is missing, you lose the try.' },
-      { title: 'Notes', text: 'Press Notes, next to the try number, to think before you play. Drag colours to the column for each hole, or to Ruled out. From there you can drag them into your guess. Only you can see your notes.' },
+      { title: 'Notes', text: 'Press Notes, next to the try number, to think before you play. Drag colours to Ruled out if they are not in the code, to In the code if they are but you do not know where, or to Right spot if you also know where. What you are sure of stays visible even with the notes closed. From there you can drag colours into your guess. Only you can see your notes.' },
       { title: 'Reactions', text: 'In a room, tap the face next to the tabs to send a reaction. Everyone sees it for a few seconds, with your name.' },
       { title: 'My history', text: 'Keeps your results against each person, across all rooms, and how many days in a row you cracked the daily challenge. It is tied to a personal code you can use on another phone.' },
     ],
@@ -660,8 +666,10 @@ const es: Messages = {
   leading: (n, s) => `${n} va ganando ${s}`,
   tied: (s) => `Empate a ${s}`,
   notes: 'Notas',
-  notesFor: (n) => `Notas del hueco ${n}`,
   notesOut: 'Fuera',
+  notesIn: 'Dentro',
+  notesSure: 'Posición correcta',
+  notesSureFor: (n) => `Correcta en el hueco ${n}`,
   notesClear: 'Borrar',
   you: 'tú',
   away: 'ausente',
@@ -766,7 +774,7 @@ const es: Messages = {
       { title: 'Repasar la partida', text: 'Al final, abre Repasar la partida para ver cuántas claves seguían siendo posibles después de cada jugada, y cuál fue la mejor: la que descartó la mayor parte.' },
       { title: 'Estadísticas', text: 'En la pestaña Clasificación ves, para cada jugador, las claves descubiertas, la media de intentos, la mejor partida, la mayor racha de rondas ganadas y los campeonatos.' },
       { title: 'Tiempo por jugada', text: 'Quien creó la sala puede dar 30 segundos, 1 o 2 minutos a cada jugada. Cuando se acaba el tiempo, los cuatro colores se juegan como están; si falta alguno, pierdes el intento.' },
-      { title: 'Notas', text: 'Pulsa Notas, junto al intento, para pensar antes de jugar. Arrastra los colores a la columna de cada hueco, o a Fuera si ya los has descartado. Desde ahí puedes arrastrarlos a la jugada. Solo tú ves tus notas.' },
+      { title: 'Notas', text: 'Pulsa Notas, junto al número del intento, para pensar antes de jugar. Arrastra los colores a Fuera si no están en la clave, a Dentro si están pero no sabes dónde, o a Posición correcta si también sabes dónde. Lo seguro queda a la vista aunque cierres las notas. Desde ahí puedes arrastrarlos a la jugada. Solo tú ves tus notas.' },
       { title: 'Reacciones', text: 'En una sala, toca la cara junto a las pestañas para enviar una reacción. Todos la ven unos segundos, con tu nombre.' },
       { title: 'Mi historial', text: 'Guarda los resultados contra cada persona, en todas las salas, y los días seguidos en que descubriste el reto. Va unido a un código personal que puedes usar en otro móvil.' },
     ],
@@ -865,8 +873,10 @@ const fr: Messages = {
   leading: (n, s) => `${n} mène ${s}`,
   tied: (s) => `Égalité ${s}`,
   notes: 'Notes',
-  notesFor: (n) => `Notes du trou ${n}`,
   notesOut: 'Exclues',
+  notesIn: 'Dedans',
+  notesSure: 'Bonne place',
+  notesSureFor: (n) => `Bonne au trou ${n}`,
   notesClear: 'Effacer',
   you: 'toi',
   away: 'absent',
@@ -971,7 +981,7 @@ const fr: Messages = {
       { title: 'Revoir la partie', text: 'À la fin, ouvre Revoir la partie pour voir combien de codes restaient possibles après chaque essai, et quel essai était le meilleur : celui qui en a éliminé la plus grande part.' },
       { title: 'Statistiques', text: 'L’onglet Classement montre, pour chaque joueur, les codes trouvés, la moyenne d’essais, la meilleure partie, la plus longue série de manches gagnées et les championnats.' },
       { title: 'Temps par essai', text: 'La personne qui a créé le salon peut donner 30 secondes, 1 ou 2 minutes par essai. Quand le temps est écoulé, les quatre couleurs sont jouées telles quelles ; s’il en manque une, tu perds l’essai.' },
-      { title: 'Notes', text: 'Appuie sur Notes, à côté de l’essai, pour réfléchir avant de jouer. Glisse les couleurs dans la colonne de chaque trou, ou dans Exclues. De là, tu peux les glisser dans ta proposition. Toi seul·e vois tes notes.' },
+      { title: 'Notes', text: 'Appuie sur Notes, à côté de l’essai, pour réfléchir avant de jouer. Glisse les couleurs dans Exclues si elles ne sont pas dans le code, dans Dedans si elles y sont sans savoir où, ou dans Bonne place si tu sais aussi où. Tes certitudes restent visibles même si tu fermes les notes. De là, tu peux les glisser dans ta proposition. Toi seul·e vois tes notes.' },
       { title: 'Réactions', text: 'Dans un salon, touche le visage à côté des onglets pour envoyer une réaction. Tout le monde la voit quelques secondes, avec ton nom.' },
       { title: 'Mon historique', text: 'Garde tes résultats contre chaque personne, dans tous les salons, et le nombre de jours de suite où tu as trouvé le défi. Il est lié à un code personnel que tu peux utiliser sur un autre téléphone.' },
     ],
